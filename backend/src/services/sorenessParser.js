@@ -1,22 +1,24 @@
 // Turns an athlete's free-text "what's sore today" answer into the exact
 // body-area vocabulary routineGenerator.scorePose already checks against
 // pose.primary_muscles (see poses.js / seed.js) -- not a prettier list that
-// would silently never match anything. A friendlier synonym list widens
-// what the model is allowed to hear without changing what gets stored.
+// would silently never match anything. Pulled directly from what's actually
+// used across the pose library (spaced compound names like "hip flexors",
+// not a normalized "hipflexors" -- confirmed by counting every primaryMuscles/
+// secondaryMuscles value in poses.js; no pose anywhere uses a no-space form).
 const { generateText, isAvailable } = require('./llmClient');
 
 const SORENESS_AREAS = [
-  'neck', 'shoulders', 'upperback', 'lowerback', 'back', 'spine', 'spinalerectors',
-  'chest', 'core', 'obliques', 'hips', 'hipflexors', 'hiprotators', 'outerhips',
-  'groin', 'innerthighs', 'glutes', 'hamstrings', 'quadriceps', 'calves', 'ankles',
-  'wrists', 'throat', 'diaphragm',
+  'neck', 'shoulders', 'upper trapezius', 'chest', 'core', 'obliques', 'intercostals',
+  'diaphragm', 'throat', 'hips', 'hip flexors', 'hip rotators', 'outer hips', 'inner thighs',
+  'groin', 'glutes', 'hamstrings', 'quadriceps', 'calves', 'ankles', 'knees',
+  'spine', 'spinal erectors', 'lower back', 'upper back', 'back', 'wrists', 'triceps',
 ];
 
 function buildSystem() {
   return 'An athlete is describing what feels sore, tight, or bothered today, in their own words. '
     + `Extract which of these exact body areas they mentioned, spelled exactly as shown: ${SORENESS_AREAS.join(', ')} `
-    + '(map casual wording to the closest one -- e.g. "lower back" -> lowerback, "quads" -> quadriceps, '
-    + '"butt"/"glute" -> glutes, "groin"/"inner thigh" -> groin or innerthighs, "hip flexor" -> hipflexors). '
+    + '(map casual wording to the closest one -- e.g. "quads" -> quadriceps, "butt"/"glute" -> glutes, '
+    + '"groin" -> groin, "inner thigh" -> inner thighs, "hip flexor" -> hip flexors, "traps" -> upper trapezius). '
     + 'For each area mentioned, estimate severity 1 (barely noticeable) to 5 (significant pain) from their '
     + 'wording -- "a little tight"/"kind of sore" is 1-2, "pretty sore"/"really tight" is 3-4, "can barely move '
     + 'it"/"sharp pain"/"hurts a lot" is 5. Respond with ONLY a comma-separated list of area=severity pairs '

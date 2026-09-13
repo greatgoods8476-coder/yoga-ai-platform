@@ -1088,6 +1088,127 @@ const BACKBEND = [
   },
 ];
 
+// Lower-body locomotion mobility -- a focused batch aimed at what actually
+// limits walk/run/jump mechanics: full hip extension range (the anterior
+// chain has to lengthen fully for the posterior chain to load and release
+// elastic energy at toe-off), ankle dorsiflexion (for absorbing load at
+// footstrike and driving off the foot), and hip rotator/adductor control
+// (for single-leg stance stability through the stride). None of these are
+// duplicates of the pigeon/lunge family already in the library -- they
+// isolate the specific ranges those bigger poses only partially address.
+const LOWER_BODY_LOCOMOTION = [
+  {
+    slug: 'elevated-rear-foot-hip-flexor-stretch', name: 'Elevated Rear-Foot Hip Flexor Stretch', sanskritName: null,
+    category: 'standing', difficulty: 'intermediate',
+    styles: ['power', 'hatha'], primaryMuscles: ['hip flexors', 'quadriceps'], secondaryMuscles: ['core'],
+    benefits: ['restores full hip extension needed for a long running/jumping stride', 'deeper stretch than a standard lunge since the rear knee is elevated'],
+    commonMistakes: ['letting the lower back arch to fake the stretch instead of squeezing the glute'], contraindications: ['knee'],
+    equipment: ['chair', 'wall'], defaultDurationSec: 30, breathingCue: 'Steady breath, squeeze the rear glute to deepen the stretch through the front of the hip.',
+    alignmentCues: ['rear shin rests on a chair or bench, foot pointing back', 'front foot planted directly under the front knee', 'squeeze the rear glute and tuck the tailbone slightly to feel it in the hip, not the low back'],
+    beginnerModifications: ['use a low lunge instead, without elevating the rear foot'], advancedVariations: ['reach the same-side arm overhead and lean away for an added side stretch'],
+    relatedPoses: ['low-lunge', 'crescent-lunge'], focusTags: ['hip_opener'],
+  },
+  {
+    slug: 'standing-calf-stretch', name: 'Standing Calf Stretch', sanskritName: null, category: 'standing', difficulty: 'beginner',
+    styles: ['hatha', 'restorative'], primaryMuscles: ['calves'], secondaryMuscles: ['ankles'],
+    benefits: ['gastrocnemius length for push-off power and shock absorption at footstrike'], commonMistakes: ['letting the back heel lift off the ground'],
+    contraindications: [], equipment: ['wall'], defaultDurationSec: 25, breathingCue: 'Long steady exhale as you lean into the wall.',
+    alignmentCues: ['back leg straight, heel pressed flat into the floor', 'both feet pointing straight ahead, not turned out', 'lean the hips toward the wall until a stretch is felt in the upper calf'],
+    beginnerModifications: ['stand closer to the wall for a gentler angle'], advancedVariations: ['add a slight inward rotation of the back foot for a different fiber angle'],
+    relatedPoses: ['soleus-wall-stretch'], focusTags: [],
+  },
+  {
+    slug: 'soleus-wall-stretch', name: 'Bent-Knee Soleus Stretch', sanskritName: null, category: 'standing', difficulty: 'beginner',
+    styles: ['hatha', 'restorative'], primaryMuscles: ['calves', 'ankles'], secondaryMuscles: [],
+    benefits: ['targets the deeper calf muscle the straight-leg version misses -- key for ankle dorsiflexion range on landing'], commonMistakes: ['straightening the back knee, which shifts the stretch to the gastrocnemius instead'],
+    contraindications: [], equipment: ['wall'], defaultDurationSec: 25, breathingCue: 'Slow breath, sink the back knee gently forward over the heel.',
+    alignmentCues: ['back knee bent, heel staying flat on the floor', 'both feet pointing forward', 'shift weight forward until the stretch is felt low in the calf, near the Achilles'],
+    beginnerModifications: ['use fingertips on the wall for balance'], advancedVariations: ['hold a slow pulse, gently loading and releasing the stretch'],
+    relatedPoses: ['standing-calf-stretch', 'ankle-dorsiflexion-drill'], focusTags: [],
+  },
+  {
+    slug: 'ankle-dorsiflexion-drill', name: 'Ankle Dorsiflexion Knee-to-Wall Drill', sanskritName: null, category: 'standing', difficulty: 'beginner',
+    styles: ['power', 'hatha'], primaryMuscles: ['ankles'], secondaryMuscles: ['calves'],
+    benefits: ['directly measures and builds the ankle range needed to absorb load and drive off the foot in running/jumping'], commonMistakes: ['letting the heel lift to fake more range'],
+    contraindications: [], equipment: ['wall'], defaultDurationSec: 30, breathingCue: 'Breathe normally, small controlled reps rather than one long hold.',
+    alignmentCues: ['foot a few inches from a wall, heel flat on the floor', 'drive the knee forward over the toes toward the wall without the heel lifting', 'walk the foot back slightly if the knee cannot reach the wall'],
+    beginnerModifications: ['hold each rep for a couple seconds instead of moving continuously'], advancedVariations: ['move the foot back to find the true maximum distance from the wall'],
+    relatedPoses: ['soleus-wall-stretch'], focusTags: [],
+  },
+  {
+    slug: 'ninety-ninety-hip-switch', name: '90/90 Hip Switch', sanskritName: null, category: 'seated', difficulty: 'intermediate',
+    styles: ['power', 'hatha'], primaryMuscles: ['hip rotators', 'glutes'], secondaryMuscles: ['hip flexors'],
+    benefits: ['controls both internal and external hip rotation in one drill -- the rotational range a stride actually uses'], commonMistakes: ['leaning back on the hands and letting the hips do less of the work'],
+    contraindications: ['hip', 'knee'], equipment: [], defaultDurationSec: 30, breathingCue: 'Exhale as you rotate from one side to the other.',
+    alignmentCues: ['front shin at a right angle out to the side, back shin at a right angle behind', 'sit tall, both sit bones grounded', 'rotate through the hips to switch which leg is in front, keeping the motion slow and controlled'],
+    beginnerModifications: ['use hands on the floor for support while switching sides'], advancedVariations: ['lift the back knee off the floor briefly during the switch'],
+    relatedPoses: ['pigeon-pose', 'standing-figure-four'], focusTags: ['hip_opener'],
+  },
+  {
+    slug: 'standing-adductor-rock-back', name: 'Standing Adductor Rock-Back', sanskritName: null, category: 'standing', difficulty: 'intermediate',
+    styles: ['hatha', 'power'], primaryMuscles: ['inner thighs', 'groin'], secondaryMuscles: ['glutes'],
+    benefits: ['adductor length for lateral stability during single-leg stance phases of running and cutting'], commonMistakes: ['rounding the low back instead of hinging at the hips'],
+    contraindications: ['knee', 'groin'], equipment: [], defaultDurationSec: 25, breathingCue: 'Exhale as you rock back and sit deeper toward the bent-knee side.',
+    alignmentCues: ['feet wide, one knee bent and tracking over its toes, other leg straight to the side', 'hinge forward at the hips with a flat back', 'rock weight back toward the straight leg to feel the stretch shift through the inner thigh'],
+    beginnerModifications: ['keep hands on the floor or a block for support'], advancedVariations: ['drop to the forearms for a deeper hold'],
+    relatedPoses: ['frog-pose', 'skandasana'], focusTags: ['hip_opener'],
+  },
+  {
+    slug: 'standing-quad-hip-flexor-pull', name: "Standing Quad & Hip Flexor Pull", sanskritName: null, category: 'balance', difficulty: 'intermediate',
+    styles: ['power', 'vinyasa'], primaryMuscles: ['quadriceps', 'hip flexors'], secondaryMuscles: ['core'],
+    benefits: ['a balance-integrated stretch for the muscle group that limits both hip extension and knee flexion in a running stride'], commonMistakes: ['letting the pulled knee drift forward instead of staying stacked under the hip'],
+    contraindications: ['knee'], equipment: ['wall'], defaultDurationSec: 25, breathingCue: 'Steady breath, resist the urge to hold the breath while balancing.',
+    alignmentCues: ['stand tall on one leg, pull the opposite heel toward the glute', 'keep both knees pointing straight ahead and close together', 'tuck the tailbone slightly to feel the stretch in the front of the thigh and hip, not the low back'],
+    beginnerModifications: ['hold a wall or chair with the free hand'], advancedVariations: ['hinge the torso forward slightly for an added hamstring challenge on the standing leg'],
+    relatedPoses: ['dancer-pose', 'elevated-rear-foot-hip-flexor-stretch'], focusTags: ['hip_opener', 'balance'],
+  },
+  {
+    slug: 'leg-up-wall-hamstring-stretch', name: 'Leg-Up-Wall Hamstring Stretch', sanskritName: null, category: 'supine', difficulty: 'beginner',
+    styles: ['hatha', 'restorative'], primaryMuscles: ['hamstrings'], secondaryMuscles: ['calves'],
+    benefits: ['isolated straight-leg hamstring length -- the range that limits stride length and hip hinge mechanics'], commonMistakes: ['letting the hips shift far from the wall, which reduces the actual stretch angle'],
+    contraindications: ['hamstring'], equipment: ['wall', 'strap'], defaultDurationSec: 30, breathingCue: 'Long slow exhales, letting the leg settle a little closer to vertical each breath.',
+    alignmentCues: ['lie close to a wall, one leg extended up it', 'use a strap around the foot if the leg cannot rest fully on the wall', 'keep the extended knee soft rather than locked'],
+    beginnerModifications: ['move the hips further from the wall to reduce the angle'], advancedVariations: ['flex and point the foot slowly to add a nerve-glide component'],
+    relatedPoses: ['legs-up-the-wall', 'reclined-hand-to-big-toe'], focusTags: ['hamstring'],
+  },
+  {
+    slug: 'kneeling-plantar-stretch', name: 'Kneeling Plantar & Toe Stretch', sanskritName: null, category: 'seated', difficulty: 'beginner',
+    styles: ['restorative', 'hatha'], primaryMuscles: ['ankles'], secondaryMuscles: [],
+    benefits: ['stretches the plantar fascia and toe extensors that give the foot its spring on push-off'], commonMistakes: ['sitting back too fast instead of easing in gradually'],
+    contraindications: ['knee'], equipment: [], defaultDurationSec: 20, breathingCue: 'Slow breath, ease back gradually rather than dropping all at once.',
+    alignmentCues: ['kneel with toes tucked under, sitting back toward the heels', 'keep the weight even between both feet', 'ease back only as far as feels like a stretch, not pain, through the sole of the foot'],
+    beginnerModifications: ['place a rolled towel under the ankles for less intensity'], advancedVariations: ['sit fully back onto the heels for a deeper hold'],
+    relatedPoses: ['hero-pose'], focusTags: [],
+  },
+  {
+    slug: 'prone-single-leg-quad-stretch', name: 'Prone Single-Leg Quad Stretch', sanskritName: null, category: 'prone', difficulty: 'beginner',
+    styles: ['hatha', 'restorative'], primaryMuscles: ['quadriceps', 'hip flexors'], secondaryMuscles: ['core'],
+    benefits: ['an accessible entry point toward full hip extension range without the backbend intensity of Bow Pose'], commonMistakes: ['letting the hip on the pulled side lift off the floor'],
+    contraindications: ['knee', 'back'], equipment: [], defaultDurationSec: 25, breathingCue: 'Steady breath, press the hip bones evenly into the floor.',
+    alignmentCues: ['lie face down, bend one knee and reach back to hold that foot or ankle', 'press both hip bones evenly into the floor', 'draw the heel gently toward the glute rather than yanking it'],
+    beginnerModifications: ['loop a strap around the ankle if the foot is out of reach'], advancedVariations: ['lift the chest slightly for a fuller Bow Pose-style line'],
+    relatedPoses: ['bow-pose', 'low-lunge'], focusTags: ['hip_opener'],
+  },
+  {
+    slug: 'standing-it-band-side-stretch', name: 'Standing IT Band Side Stretch', sanskritName: null, category: 'standing', difficulty: 'intermediate',
+    styles: ['hatha', 'power'], primaryMuscles: ['outer hips'], secondaryMuscles: ['obliques'],
+    benefits: ['lateral hip line length for the frontal-plane control single-leg stance and cutting movements demand'], commonMistakes: ['bending forward instead of purely sideways'],
+    contraindications: ['knee'], equipment: ['wall'], defaultDurationSec: 25, breathingCue: 'Exhale to deepen the side reach without collapsing the chest.',
+    alignmentCues: ['cross the back leg behind the front leg', 'reach the same-side arm overhead and lean directly sideways', 'keep both feet grounded and hips facing forward'],
+    beginnerModifications: ['use a wall for balance support'], advancedVariations: ['add a gentle forward hinge at the end range for a blended stretch'],
+    relatedPoses: ['side-bend-pose', 'palm-tree-pose'], focusTags: ['hip_opener'],
+  },
+  {
+    slug: 'worlds-greatest-stretch', name: "World's Greatest Stretch", sanskritName: null, category: 'standing', difficulty: 'intermediate',
+    styles: ['power', 'vinyasa'], primaryMuscles: ['hip flexors', 'hamstrings'], secondaryMuscles: ['spine', 'glutes'],
+    benefits: ['a dynamic multi-joint sequence that preps hip extension, hamstring length, and thoracic rotation together -- built for pre-run/pre-sprint warm-up, not a static hold'], commonMistakes: ['rushing through the sequence instead of pausing briefly at each position'],
+    contraindications: ['knee', 'hip'], equipment: [], defaultDurationSec: 35, breathingCue: 'Exhale into the lunge, exhale again as you rotate open.',
+    alignmentCues: ['step into a deep lunge, back leg straight, rear foot flexed', 'plant both hands inside the front foot, then drop the rear hip down for the hip flexor stretch', 'rotate the front-side arm up toward the ceiling, opening the chest and spine toward the front leg'],
+    beginnerModifications: ['skip the rotation and hold just the lunge position'], advancedVariations: ['straighten the front leg between reps for an added hamstring stretch'],
+    relatedPoses: ['low-lunge', 'crescent-lunge'], focusTags: ['hip_opener', 'twist'],
+  },
+];
+
 const RESTORATIVE = [
   {
     slug: 'childs-pose', name: "Child's Pose", sanskritName: 'Balasana', category: 'restorative', difficulty: 'beginner',
@@ -1305,6 +1426,7 @@ module.exports = [
   ...ARM_BALANCE,
   ...INVERSION,
   ...BACKBEND,
+  ...LOWER_BODY_LOCOMOTION,
   ...RESTORATIVE,
   ...BREATHWORK,
 ];
