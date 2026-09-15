@@ -78,9 +78,13 @@ const BIOMECHANICS_CHECKLIST = `
 Assess each movement using the specific criteria a strength coach or physical therapist would actually check for --
 be concrete about what you observe, not generic:
 
-- Foot/ankle (rise onto toes, single-leg balance): arch behavior under load (collapsing/pronating vs. holding
-  shape), ankle dorsiflexion range, eversion/inversion control, calf-raise symmetry between sides, postural sway
-  or hip drop during single-leg balance (a Trendelenburg-type sign of poor hip/glute control).
+- Foot/ankle (rise onto toes, single-leg balance): resting foot position and stance width before the movement
+  starts -- a habitually wide, outward-turned "duck feet" stance is worth naming specifically, since it more
+  often reflects limited hip internal rotation or restricted ankle mobility than a natural foot shape, and a
+  narrower, forward-pointing stance is the more mechanically efficient target; ankle/arch collapsing or
+  pronating inward under load (call this out even when mild -- it's a common, correctable pattern, not just an
+  extreme case), ankle dorsiflexion range, eversion/inversion control, calf-raise symmetry between sides,
+  postural sway or hip drop during single-leg balance (a Trendelenburg-type sign of poor hip/glute control).
 - Knee (bodyweight squats, step-downs): knee valgus (knees caving inward) vs. varus, knee tracking relative to
   the toes, squat depth achieved, trunk lean/forward flexion, heel lift (often indicates limited ankle
   dorsiflexion, not a knee problem itself), left/right symmetry on the step-down, control on the eccentric
@@ -160,7 +164,10 @@ function buildSystem(hasPrevious, athleteContext) {
     + 'inability to hold the overhead position reflects poor scapular/shoulder stability, so flag arm_balance '
     + 'alongside shoulder_opener; excessive lumbar arch or forward trunk lean reflects poor core/trunk control, '
     + 'so flag core and posture; limited rotational range in the hip circles suggests thoracic or hip rotation '
-    + 'work, so flag twist. Only include a tag when you actually saw the underlying issue -- omit anything you '
+    + 'work, so flag twist; a habitual duck-feet stance or excessive outward foot turnout reflects tight hip '
+    + 'external rotators and/or weak hip internal rotators, so flag hip_opener and strength; visible ankle/arch '
+    + 'collapse under load reflects poor foot and ankle stability, so flag balance and strength. Only include a '
+    + 'tag when you actually saw the underlying issue -- omit anything you '
     + 'didn\'t observe. If nothing stands out, write "LIMITATIONS: none".\n'
     + `${hasPrevious ? '5' : '3'}. A line starting exactly "SCORES:" followed by comma-separated key=value pairs, `
     + `one for each of exactly these keys: ${SCORE_KEYS.join(', ')}. Each value is your best-effort visual `
