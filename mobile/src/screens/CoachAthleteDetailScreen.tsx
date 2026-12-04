@@ -110,6 +110,13 @@ export default function CoachAthleteDetailScreen({
               </View>
             )}
 
+            {latestMobilityTest.potential && (
+              <View style={styles.historyBlock}>
+                <Text style={styles.miniHeading}>Room to grow</Text>
+                <Text style={styles.assessmentText}>{latestMobilityTest.potential}</Text>
+              </View>
+            )}
+
             {mobilityTestHistory.length > 1 && (
               <View style={styles.historyBlock}>
                 <Text style={styles.miniHeading}>Test history</Text>

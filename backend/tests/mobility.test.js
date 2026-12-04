@@ -6,15 +6,16 @@ const pool = require('../src/db/pool');
 
 after(() => pool.end());
 
-test('GET /mobility/test-poses lists the fixed stretch-test poses', async (t) => {
+test('GET /mobility/test-poses lists the fixed stretch-test poses, including trunk & low back', async (t) => {
   const server = await startTestServer();
   t.after(() => server.close());
 
   const athlete = await signupAndOnboard(server.baseUrl, uniqueEmail('mobposes'), 'password123');
   const res = await call(server.baseUrl, 'GET', '/mobility/test-poses', { token: athlete.token });
   assert.equal(res.status, 200);
-  assert.ok(res.body.poses.length >= 3);
+  assert.equal(res.body.poses.length, 6);
   assert.ok(res.body.poses.every((p) => p.key && p.label && p.instructions && p.cameraSetup));
+  assert.ok(res.body.poses.some((p) => p.key === 'trunk_lowback'));
 });
 
 test('POST /mobility/tests reports unavailable when no LLM is configured (test env has no ANTHROPIC_API_KEY)', async (t) => {

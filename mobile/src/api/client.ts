@@ -307,6 +307,7 @@ export type MobilityTest = {
   trend: 'improved' | 'same' | 'regressed' | null;
   level_change: 'up' | 'down' | null;
   scores: MobilityScores | null;
+  potential: string | null;
   created_at: string;
 };
 export type MobilityTestSubmitResult = { test: MobilityTest; yogaLevel: YogaLevel | null };

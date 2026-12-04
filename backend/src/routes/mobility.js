@@ -68,14 +68,14 @@ router.post('/tests', async (req, res) => {
   }
 
   const { rows } = await pool.query(
-    `INSERT INTO mobility_tests (user_id, photos, assessment, flagged_limitations, progress_note, trend, level_change, scores)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-     RETURNING id, assessment, flagged_limitations, progress_note, trend, level_change, scores, created_at`,
+    `INSERT INTO mobility_tests (user_id, photos, assessment, flagged_limitations, progress_note, trend, level_change, scores, potential)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     RETURNING id, assessment, flagged_limitations, progress_note, trend, level_change, scores, potential, created_at`,
     [
       req.userId,
       JSON.stringify(photos.map((p) => ({ poseKey: p.poseKey, mediaType: p.mediaType }))),
       result.assessment, result.flaggedLimitations, result.progressNote, result.trend, levelChange,
-      result.scores ? JSON.stringify(result.scores) : null,
+      result.scores ? JSON.stringify(result.scores) : null, result.potential,
     ]
   );
 
@@ -91,7 +91,7 @@ router.post('/tests', async (req, res) => {
 
 router.get('/tests', async (req, res) => {
   const { rows } = await pool.query(
-    'SELECT id, assessment, flagged_limitations, progress_note, trend, level_change, scores, created_at FROM mobility_tests WHERE user_id = $1 ORDER BY created_at DESC LIMIT 12',
+    'SELECT id, assessment, flagged_limitations, progress_note, trend, level_change, scores, potential, created_at FROM mobility_tests WHERE user_id = $1 ORDER BY created_at DESC LIMIT 12',
     [req.userId]
   );
   res.json({ tests: rows });
@@ -99,7 +99,7 @@ router.get('/tests', async (req, res) => {
 
 router.get('/tests/latest', async (req, res) => {
   const { rows } = await pool.query(
-    'SELECT id, assessment, flagged_limitations, progress_note, trend, level_change, scores, created_at FROM mobility_tests WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1',
+    'SELECT id, assessment, flagged_limitations, progress_note, trend, level_change, scores, potential, created_at FROM mobility_tests WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1',
     [req.userId]
   );
   res.json({ test: rows[0] || null });

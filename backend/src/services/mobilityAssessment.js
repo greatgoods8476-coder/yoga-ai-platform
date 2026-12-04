@@ -8,9 +8,10 @@
 // clinical measurement.
 const { generateVisionText, isAvailable } = require('./llmClient');
 
-// Five recorded movements covering foot/ankle, knee, hip, shoulder, and
-// overall movement quality/balance -- grouped from a longer list of
-// individual test points so an athlete records 5 short clips, not 12.
+// Six recorded movements covering foot/ankle, knee, hip, shoulder, overall
+// movement quality/balance, and trunk/low back -- grouped from a longer
+// list of individual test points so an athlete records 6 short clips, not
+// 12+.
 //
 // cameraSetup matters as much as the movement itself: BIOMECHANICS_CHECKLIST
 // below asks the model for specific findings (knee valgus, hip drop,
@@ -52,6 +53,14 @@ const MOBILITY_TEST_POSES = [
     cameraSetup: 'Front-facing, but back up further this time (10+ ft, or use a bigger space) -- you\'ll be moving side to side, '
       + 'so leave enough width in frame that you don\'t step out of shot during the direction changes.',
   },
+  {
+    key: 'trunk_lowback', label: 'Trunk & Low Back Mobility',
+    instructions: 'Reach down toward your toes, stand back up and gently arch backward a little, then rotate your torso side to side a few times with your hands on your hips.',
+    cameraSetup: 'From the SIDE (turn your whole body 90°), full body in frame, about 6-8 ft away at hip height -- this angle shows '
+      + 'forward-fold depth (hips hinging vs. the lower back doing most of the rounding) and backward-arch range, the two things a '
+      + 'front view would hide. The side-to-side rotation will still read as general trunk mobility from this angle even though the '
+      + 'exact rotational range is clearer from the front.',
+  },
 ];
 
 // Matches routineGenerator's category/focus_tag vocabulary so a flagged
@@ -81,10 +90,13 @@ be concrete about what you observe, not generic:
 - Foot/ankle (rise onto toes, single-leg balance): resting foot position and stance width before the movement
   starts -- a habitually wide, outward-turned "duck feet" stance is worth naming specifically, since it more
   often reflects limited hip internal rotation or restricted ankle mobility than a natural foot shape, and a
-  narrower, forward-pointing stance is the more mechanically efficient target; ankle/arch collapsing or
-  pronating inward under load (call this out even when mild -- it's a common, correctable pattern, not just an
-  extreme case), ankle dorsiflexion range, eversion/inversion control, calf-raise symmetry between sides,
-  postural sway or hip drop during single-leg balance (a Trendelenburg-type sign of poor hip/glute control).
+  narrower, forward-pointing stance is the more mechanically efficient target; the toes' ability to spread/
+  separate rather than staying clenched together, and whether the foot's "tripod" (heel, base of the big toe,
+  base of the little toe) looks like it's sharing the load evenly rather than collapsing toward one point; ankle/
+  arch collapsing or pronating inward under load (call this out even when mild -- it's a common, correctable
+  pattern, not just an extreme case), ankle dorsiflexion range, eversion/inversion control, calf-raise symmetry
+  between sides, postural sway or hip drop during single-leg balance (a Trendelenburg-type sign of poor hip/glute
+  control).
 - Knee (bodyweight squats, step-downs): knee valgus (knees caving inward) vs. varus, knee tracking relative to
   the toes, squat depth achieved, trunk lean/forward flexion, heel lift (often indicates limited ankle
   dorsiflexion, not a knee problem itself), left/right symmetry on the step-down, control on the eccentric
@@ -94,9 +106,17 @@ be concrete about what you observe, not generic:
 - Shoulder (overhead arm circles, side-arm hold): scapular control (winging or excessive shrug to compensate),
   overhead reach symmetry, thoracic spine contribution to overhead range vs. pure shoulder motion, fatigue/shake
   during the static hold (endurance, not just range).
-- Overall movement/balance (jog, direction change, single-leg finish): deceleration control, coordination
-  through the direction change, dynamic balance and core stability, general movement confidence, and how any
-  sport-specific movement shown reflects the demands of their sport.
+- Trunk & low back (toe touch, backward arch, side-to-side rotation): lumbar flexion range during the forward
+  reach -- whether the hips are doing most of the hinging or the lower back is doing most of the rounding --
+  extension control on the backward arch (smooth and controlled vs. sudden or guarded), apparent rotational
+  mobility and symmetry side to side, and any hesitation or guarding that suggests discomfort rather than a true
+  mobility ceiling.
+- Overall movement/balance (jog, direction change, single-leg finish): push-off mechanics -- whether propulsion
+  loads through the big toe and the middle of the foot versus rolling off the outside edge or the smaller toes;
+  whether the feet track straight ahead during the jog and direction changes or drift into an outward "duck
+  feet" pattern under speed/fatigue, which often shows up more here than in the static foot/ankle test;
+  deceleration control, coordination through the direction change, dynamic balance and core stability, general
+  movement confidence, and how any sport-specific movement shown reflects the demands of their sport.
 `;
 
 // Turns the athlete's written-assessment answers into instructions that
@@ -164,12 +184,21 @@ function buildSystem(hasPrevious, athleteContext) {
     + 'inability to hold the overhead position reflects poor scapular/shoulder stability, so flag arm_balance '
     + 'alongside shoulder_opener; excessive lumbar arch or forward trunk lean reflects poor core/trunk control, '
     + 'so flag core and posture; limited rotational range in the hip circles suggests thoracic or hip rotation '
-    + 'work, so flag twist; a habitual duck-feet stance or excessive outward foot turnout reflects tight hip '
-    + 'external rotators and/or weak hip internal rotators, so flag hip_opener and strength; visible ankle/arch '
-    + 'collapse under load reflects poor foot and ankle stability, so flag balance and strength. Only include a '
+    + 'work, so flag twist; a habitual duck-feet stance, excessive outward foot turnout, or push-off rolling off '
+    + 'the outside of the foot instead of the big toe reflects tight hip external rotators and/or weak hip '
+    + 'internal rotators, so flag hip_opener and strength; visible ankle/arch collapse under load reflects poor '
+    + 'foot and ankle stability, so flag balance and strength; limited forward-fold range where the lower back '
+    + 'rounds instead of the hips hinging, or a guarded/limited backward arch, reflects limited spinal mobility '
+    + 'and/or poor trunk control, so flag spine_mobility and core; limited or asymmetric trunk rotation suggests '
+    + 'thoracic/trunk rotation work, so flag twist. Only include a '
     + 'tag when you actually saw the underlying issue -- omit anything you '
     + 'didn\'t observe. If nothing stands out, write "LIMITATIONS: none".\n'
-    + `${hasPrevious ? '5' : '3'}. A line starting exactly "SCORES:" followed by comma-separated key=value pairs, `
+    + `${hasPrevious ? '5' : '3'}. A line starting exactly "POTENTIAL:" with 1-2 sentences describing realistic room `
+    + 'for improvement based specifically on what this test showed. Frame this only as what consistent training on '
+    + 'the limitations just identified could reasonably improve over the coming weeks -- never as a prediction of '
+    + 'the athlete\'s talent, ceiling, or future performance, since a mobility test alone cannot measure that, and '
+    + 'overstating it could discourage or mislead a young athlete.\n'
+    + `${hasPrevious ? '6' : '4'}. A line starting exactly "SCORES:" followed by comma-separated key=value pairs, `
     + `one for each of exactly these keys: ${SCORE_KEYS.join(', ')}. Each value is your best-effort visual `
     + 'estimate from 0-100 of that quality (0 = severely limited, 100 = excellent), based only on what these '
     + 'movements actually show. Example: "SCORES: strength=65, mobility=70, stability=60, flexibility=72, '
@@ -208,11 +237,15 @@ function parseScores(raw) {
 // intake -- the mobility test is intentionally downstream of that
 // questionnaire, not a standalone form.
 // Returns { unavailable: true } if no LLM is configured, otherwise
-// { assessment, flaggedLimitations, progressNote, trend, scores }
-// (progressNote/trend are null with no previous test; scores is null if the
-// model didn't return a parseable block).
+// { assessment, flaggedLimitations, progressNote, trend, potential, scores }
+// (progressNote/trend are null with no previous test; potential/scores are
+// null if the model didn't return a parseable section for them). potential
+// is deliberately scoped to "room for improvement on what this test showed"
+// -- never a talent/ceiling prediction, which a mobility test can't support.
 async function assessMobility(photos, previousTest = null, athleteContext = null) {
-  if (!isAvailable()) return { unavailable: true, assessment: null, flaggedLimitations: [], progressNote: null, trend: null, scores: null };
+  if (!isAvailable()) {
+    return { unavailable: true, assessment: null, flaggedLimitations: [], progressNote: null, trend: null, potential: null, scores: null };
+  }
 
   const hasPrevious = !!(previousTest && previousTest.assessment);
   const system = buildSystem(hasPrevious, athleteContext);
@@ -228,7 +261,9 @@ async function assessMobility(photos, previousTest = null, athleteContext = null
 
   const images = photos.map((p) => ({ mediaType: p.mediaType, data: p.data }));
   const raw = await generateVisionText({ system, prompt, images, maxTokens: 700 });
-  if (!raw) return { unavailable: false, assessment: null, flaggedLimitations: [], progressNote: null, trend: null, scores: null };
+  if (!raw) {
+    return { unavailable: false, assessment: null, flaggedLimitations: [], progressNote: null, trend: null, potential: null, scores: null };
+  }
 
   const limitationsSection = parseSection(raw, 'LIMITATIONS');
   let flaggedLimitations = [];
@@ -240,11 +275,13 @@ async function assessMobility(photos, previousTest = null, athleteContext = null
   }
 
   const { scores, index: scoresIndex } = parseScores(raw);
+  const potentialSection = parseSection(raw, 'POTENTIAL');
+  const potential = potentialSection?.text || null;
 
   let progressNote = null;
   let trend = null;
   let assessmentEnd = raw.length;
-  for (const idx of [limitationsSection?.index, scoresIndex]) {
+  for (const idx of [limitationsSection?.index, potentialSection?.index, scoresIndex]) {
     if (idx !== undefined && idx !== null) assessmentEnd = Math.min(assessmentEnd, idx);
   }
 
@@ -261,7 +298,7 @@ async function assessMobility(photos, previousTest = null, athleteContext = null
 
   const assessment = raw.slice(0, assessmentEnd).trim();
 
-  return { unavailable: false, assessment, flaggedLimitations, progressNote, trend, scores };
+  return { unavailable: false, assessment, flaggedLimitations, progressNote, trend, potential, scores };
 }
 
 module.exports = { assessMobility, MOBILITY_TEST_POSES, LIMITATION_TAGS, TREND_VALUES, SCORE_KEYS };

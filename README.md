@@ -193,9 +193,15 @@ the vision system prompt (`BIOMECHANICS_CHECKLIST`) tells the model exactly
 what a strength coach or PT checks per movement — knee valgus vs. varus,
 ankle dorsiflexion via heel lift, scapular winging, hip flexor tightness via
 lunge depth/lumbar compensation, hip drop during single-leg balance
-(a Trendelenburg sign) — and requires reasoning from the observed
-compensation to the training focus that corrects it (knee valgus → flag
-strength + balance, not just "knee"). It also isn't a standalone test: the
+(a Trendelenburg sign), resting stance width/foot turnout ("duck feet"),
+foot tripod and toe-spread control, push-off loading through the big toe
+vs. rolling off the outside edge, and lumbar flexion/extension range from a
+dedicated 6th movement (`trunk_lowback`) — and requires reasoning from the
+observed compensation to the training focus that corrects it (knee valgus →
+flag strength + balance, not just "knee"). The test screen also asks the
+athlete to wear shorts/leggings and tuck their shirt in before recording,
+since the assessment can't read what the camera can't see. It also isn't a
+standalone test: the
 route pulls the athlete's sport, position, season phase, primary training
 goal, injury history, and joint pain straight from `user_profiles`
 (populated by the written onboarding assessment) and passes it in as
@@ -204,11 +210,15 @@ patterns most relevant to that sport/position and looks harder at any joint
 tied to a reported injury. This is exactly why the app always runs the
 written assessment before the mobility test, never the other way around.
 
-Each test also returns a 0-100 visual estimate across seven training
-dimensions — strength, mobility, stability, flexibility, balance,
-movement_control, athletic_performance (`SCORE_KEYS`) — EMA-blended into
-`progress_metrics` so month-to-month trend lines are smoothed rather than
-noisy test-to-test jumps.
+Each test also returns a short `potential` line and a 0-100 visual estimate
+across seven training dimensions — strength, mobility, stability,
+flexibility, balance, movement_control, athletic_performance (`SCORE_KEYS`)
+— EMA-blended into `progress_metrics` so month-to-month trend lines are
+smoothed rather than noisy test-to-test jumps. `potential` is deliberately
+scoped to "realistic room for improvement on what this specific test
+showed" — the prompt explicitly forbids framing it as a talent or ceiling
+prediction, since a mobility test alone can't measure that and overstating
+it risks misleading or discouraging a young athlete.
 
 Flagged tags are written to `user_profiles.mobility_flags` and bias pose
 selection via the same `tagMatches` scoring mechanism goals and routine type

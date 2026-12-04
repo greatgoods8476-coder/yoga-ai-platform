@@ -157,6 +157,13 @@ export default function MobilityTestScreen({
             <Text style={styles.subtitle}>Your next sessions and training plan will automatically lean into these.</Text>
           </View>
         )}
+
+        {test.potential && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Room to grow</Text>
+            <Text style={styles.assessmentText}>{test.potential}</Text>
+          </View>
+        )}
         <Pressable style={styles.button} onPress={onBack}>
           <Text style={styles.buttonText}>Done</Text>
         </Pressable>
@@ -171,6 +178,15 @@ export default function MobilityTestScreen({
       <Text style={styles.subtitle}>
         Record a short clip of each stretch. The AI reviews your form and range of motion, then shapes your training around what it finds.
       </Text>
+
+      <View style={styles.visibilityBox}>
+        <Text style={styles.visibilityLabel}>Before you start</Text>
+        <Text style={styles.visibilityText}>
+          Wear shorts or leggings (feet and knees need to be clearly visible) and tuck your shirt in so your torso alignment shows --
+          the assessment can't read what the camera can't see.
+        </Text>
+      </View>
+
       {error && <Text style={styles.error}>{error}</Text>}
 
       <View style={styles.progressRow}>
@@ -239,6 +255,12 @@ const styles = StyleSheet.create({
   },
   cameraSetupLabel: { color: theme.colors.primaryDark, fontWeight: '700', fontSize: 12, marginBottom: theme.spacing(0.5) },
   cameraSetupText: { color: theme.colors.primaryDark, fontSize: 13, lineHeight: 18 },
+  visibilityBox: {
+    backgroundColor: theme.colors.surface, borderRadius: theme.radius, borderWidth: 1, borderColor: theme.colors.border,
+    padding: theme.spacing(1.5), marginBottom: theme.spacing(2),
+  },
+  visibilityLabel: { color: theme.colors.text, fontWeight: '700', fontSize: 12, marginBottom: theme.spacing(0.5) },
+  visibilityText: { color: theme.colors.textMuted, fontSize: 13, lineHeight: 18 },
   assessmentText: { color: theme.colors.text, lineHeight: 22 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing(1), marginTop: theme.spacing(1), marginBottom: theme.spacing(1.5) },
   flagChip: { backgroundColor: theme.colors.accent, borderRadius: theme.radius, paddingHorizontal: theme.spacing(1.5), paddingVertical: theme.spacing(0.75) },

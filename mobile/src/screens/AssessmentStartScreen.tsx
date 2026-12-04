@@ -20,7 +20,7 @@ export default function AssessmentStartScreen({ onStart }: { onStart: () => void
           <View style={styles.stepNumber}><Text style={styles.stepNumberText}>2</Text></View>
           <View style={styles.stepBody}>
             <Text style={styles.stepTitle}>Mobility Test</Text>
-            <Text style={styles.stepMeta}>~5 min · record 5 short movements on camera</Text>
+            <Text style={styles.stepMeta}>~6-7 min · record 6 short movements on camera</Text>
           </View>
         </View>
       </View>

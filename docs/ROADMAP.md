@@ -150,6 +150,22 @@ bullet above and the relevant `.env.example` / README section.
       compensation to the training focus that corrects it (e.g. knee valgus
       → flag strength + balance, not just "knee"), not a generic body-part
       checklist.
+- [x] Expanded checklist + 6th movement for foot/gait/trunk corrections —
+      resting stance width and foot turnout ("duck feet"), foot tripod and
+      toe-spread control, push-off loading through the big toe vs. the
+      outside edge of the foot, and a dedicated `trunk_lowback` movement
+      (toe touch, backward arch, side-to-side rotation) for lumbar
+      flexion/extension range and trunk rotation — none of these existed in
+      the original 5-movement test. `MobilityTestScreen` now also tells the
+      athlete to wear shorts/leggings and tuck their shirt in before
+      recording, since the assessment can't read what the camera can't see
+      (no enforcement beyond the instruction — a real, stated limit, not
+      silently ignored).
+- [x] Conservative "potential" output (`mobility_tests.potential`) — one to
+      two sentences on realistic room for improvement based specifically on
+      what that test showed. Deliberately never framed as a talent or
+      ceiling prediction, since a mobility test alone can't measure that and
+      overstating it risks misleading or discouraging a young athlete.
 - [x] Seven-dimension monthly progression scoring — strength, mobility,
       stability, flexibility, balance, movement_control, athletic_performance
       (`SCORE_KEYS`), each a 0-100 visual estimate from the same model call,
