@@ -1,0 +1,16 @@
+# Adds the system libraries and Python packages pose_biomechanics.py needs on top of
+# nixpacks' default Node build -- see "Pose estimation (real joint angles)" in README.md.
+# NOT verified against a live Railway deploy from this sandbox (its network is blocked from
+# reaching Railway directly, the same real limitation already noted for the Railway deploy
+# itself and the Ready Player Me integration) -- configured per nixpacks' documented
+# aptPkgs/phases mechanism, but confirm this actually builds and runs on a real deploy before
+# relying on it.
+[phases.setup]
+nixPkgs = ["python311"]
+aptPkgs = ["libegl1", "libgl1", "libgles2", "libglx-mesa0", "libgbm1", "libglib2.0-0"]
+
+[phases.install]
+cmds = [
+  "npm ci",
+  "python3 -m pip install --break-system-packages -r scripts/requirements.txt",
+]

@@ -365,3 +365,44 @@ limited engineering resources. Ranked easiest/lowest-risk first:
 enough change it could reasonably happen as a normal fix; options 2-4 are
 real investment decisions that should go back to the product owner before
 any code is written for them.
+
+## Implementation update: option 4, refined, has now actually been built
+
+Option 4 above assumed server-side pose estimation would require "uploading
+and at least transiently storing full video instead of two compressed
+frames," reopening the privacy/storage decision this product deliberately
+closed. That assumption doesn't hold for the version actually built:
+`backend/scripts/pose_biomechanics.py` (MediaPipe pose landmarker, CPU-only,
+no GPU/API key needed) runs on the **exact same JPEG stills the app already
+uploads** — no video upload, no new privacy surface, no storage change. Each
+still frame is decoded to a temp file only for the duration of the Python
+subprocess call and deleted immediately after
+(`mobilityAssessment.buildPoseMetricsBlock`). So this is really option 2's
+output (real numeric joint angles, sent alongside the frames to the LLM for
+narrative interpretation — the exact BioCoach-validated hybrid pattern from
+section 5) delivered via server-side execution instead of on-device, which
+sidesteps both option 2's "genuine new on-device dependency and testing
+matrix across devices" cost and option 4's assumed privacy/storage cost.
+Full detail, including what it can't honestly claim (frontal-plane knee
+valgus still has no validated absolute threshold — this is carried through
+explicitly in `backend/src/data/biomechanicsMarkers.js` and the prompt text
+itself, not glossed over): see README.md's "Pose estimation (real joint
+angles, not a visual guess)" section and `docs/ROADMAP.md`.
+
+**What this does NOT change**: option 1 (denser frame sampling, verified
+capture frame rate) is still a real, separate, not-yet-done improvement —
+more and better-timed frames would make both the vision-LLM read and this
+pose-estimation layer more likely to actually catch the ~50-100ms high-risk
+instant of a cut, rather than landing between frames. Options 3's full
+BlazePose/leaving-Expo tradeoff remains unneeded now that option 4
+(refined) delivers comparable numeric output without that cost.
+
+**A real gap this surfaced, not yet fixed**: `assessMobility` currently
+gates on `isAvailable()` (the vision LLM / `ANTHROPIC_API_KEY`) *before*
+ever computing pose metrics, even though pose estimation itself needs no
+API key at all. In an environment with no `ANTHROPIC_API_KEY` set (this
+sandbox included), the numeric pose data is never computed during a real
+test, even though it could be. Decoupling pose-estimation from vision-LLM
+availability — so numeric angles are still produced/useful on their own —
+is a clear, scoped next step, tracked in ROADMAP rather than done here to
+keep this batch's blast radius contained to what's been fully tested.

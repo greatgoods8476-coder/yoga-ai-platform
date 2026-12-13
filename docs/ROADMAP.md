@@ -302,3 +302,39 @@ bullet above and the relevant `.env.example` / README section.
       flag-only-the-pronounced-deviation approach already taken for pelvic
       tilt and the FMS-validity finding above, rather than introducing a
       new, differently-shaped overclaim.
+- [x] **Real pose estimation shipped** — `backend/scripts/pose_biomechanics.py`
+      (MediaPipe pose landmarker, CPU-only, no API key, bundled model file)
+      detects 33 real body keypoints per frame and computes actual joint
+      angles (knee/hip/ankle flexion, a knee-valgus proxy, trunk lean,
+      shoulder/hip level, stance width) from the exact same frames the app
+      already uploads. `backend/src/data/biomechanicsMarkers.js` documents
+      every landmark/metric's meaning, which camera angle it needs, and
+      (honestly) which metrics have no validated reference range — frontal
+      knee valgus specifically does not, per `AI_VIDEO_BIOMECHANICS_RESEARCH.md`,
+      and is scoped to relative/comparative use only rather than an invented
+      cutoff. `mobilityAssessment.buildPoseMetricsBlock` aggregates across a
+      movement's frames (min/max — deepest point, peak drift) and injects the
+      result into the vision prompt as explicit measured data, filtered to
+      only the metrics geometrically valid for that movement's camera angle.
+      7 new tests (`tests/poseEstimation.test.js`, using a bundled real
+      MediaPipe sample image fixture, not a mock) cover real detection,
+      graceful degradation on a blank/corrupt image, and the per-movement
+      metric filtering; caught and fixed a real inverted-vector bug in the
+      trunk-lean calculation during testing (an upright torso was reading
+      ~178° instead of ~2°) before it shipped. `backend/nixpacks.toml` adds
+      the Railway build config for this, but — stated plainly, not glossed
+      over — it is **not verified against a live deploy** from this sandbox.
+- [ ] Decouple pose-estimation from vision-LLM availability — `assessMobility`
+      currently gates on `ANTHROPIC_API_KEY` before ever computing pose
+      metrics, even though pose estimation itself needs no API key. In an
+      environment with no key set (this sandbox included, during any real
+      test), the numeric data is never computed even though it could be.
+      Scoped out of the batch above to keep its blast radius to what's been
+      fully tested; tracked here as the clear next step.
+- [ ] Denser/motion-aware frame sampling per movement (currently 2 static
+      frames) — `docs/AI_VIDEO_BIOMECHANICS_RESEARCH.md`'s "option 1":
+      raises the odds the captured frames actually contain the ~50-100ms
+      high-risk instant of a cut/landing, benefiting both the vision-LLM
+      read and the new pose-estimation layer. A real, separate change to
+      `extractVideoFrames.ts`/`.web.ts` and capture frame rate, not done
+      in this batch.

@@ -254,8 +254,61 @@ model's qualitative trend and a concrete, checkable one (did the flagged-
 limitation count actually go down or up) — via `decideLevelChange`; a
 conflicting signal makes no change rather than guessing.
 
-**Not built**: true numeric range-of-motion tracking — that still needs a
-dedicated pose-estimation pipeline (ROADMAP Phase 3), not silently skipped.
+### Pose estimation (real joint angles, not a visual guess)
+
+The vision-LLM read above is qualitative by nature — it can say "the knee
+looked bent," never a number. `backend/scripts/pose_biomechanics.py` adds real
+numbers on top: [MediaPipe](https://developers.google.com/mediapipe)'s pose
+landmarker detects 33 actual body keypoints per frame and ordinary geometry
+computes real joint angles (knee/hip/ankle flexion, a knee-valgus proxy, trunk
+lean, shoulder/hip level, stance width) from them. This runs entirely offline,
+needs **no API key** (unlike the vision path, it works identically in every
+environment, this sandbox included), and uses the exact same frames the mobile
+app already uploads — zero extra upload, zero mobile-app changes.
+
+`backend/src/data/biomechanicsMarkers.js` documents what each of the 17
+tracked landmarks and each computed metric actually means, which camera angle
+it needs to be geometrically valid (a frontal-plane metric computed from a
+side-on clip measures the wrong thing, even though the number looks equally
+precise), and — critically — which metrics do and don't have a real,
+evidence-based reference range. Several don't: frontal-plane 2D knee valgus
+specifically has no published study validating it against a true 3D
+motion-capture gold standard (see `docs/AI_VIDEO_BIOMECHANICS_RESEARCH.md`),
+so it's deliberately scoped to relative use only (left/right asymmetry,
+change from a previous test) rather than an invented absolute cutoff.
+`mobilityAssessment.buildPoseMetricsBlock` runs this across however many
+frames were captured per movement — "video" analysis, in the sense that
+matters here, is just this same per-frame detection aggregated across a
+clip's frames into min/max (deepest squat reached, peak valgus drift reached)
+rather than one static reading — and injects the result into the vision
+prompt as explicit measured data, filtered to only the metrics valid for that
+movement's camera angle. The vision model still writes the narrative and
+makes the training-focus call; it's no longer guessing the numbers
+themselves.
+
+Requires `python3` (3.10+) with `mediapipe` and `opencv-python-headless`
+installed (`pip install -r backend/scripts/requirements.txt`) plus a handful
+of system GL/EGL libraries mediapipe's native bindings need even for
+CPU-only use (`libegl1 libgl1 libgles2 libglx-mesa0 libgbm1 libglib2.0-0` on
+Debian/Ubuntu). The pose model itself (~5.7MB, Google's official
+`pose_landmarker_lite.task`) is bundled in the repo under
+`backend/scripts/models/` for offline/reliable use — no download needed at
+runtime. `backend/nixpacks.toml` configures this for the Railway deploy, but
+that config is **not verified against a live deploy** from this sandbox (its
+network can't reach Railway directly, the same real limitation already noted
+for the Railway deploy and Ready Player Me integration below) — confirm it
+actually builds before relying on it in production. Like every other
+optional backend dependency here, this degrades gracefully: if
+`python3`/`mediapipe` aren't available, `buildPoseMetricsBlock` returns
+`null` and the vision-LLM assessment proceeds exactly as before, with no
+numeric grounding data, not a crash.
+
+**Not built**: true 3D/clinical-grade range-of-motion tracking (that needs
+multi-camera or depth-sensor motion capture, a much bigger project) and
+pose-estimation-only assessment for athletes without a configured
+`ANTHROPIC_API_KEY` (the numbers are currently only surfaced inside the
+vision-LLM prompt, not returned standalone — see ROADMAP). Neither is
+silently skipped; both are named here and in ROADMAP Phase 3.
 
 ### Full athlete-side flow
 

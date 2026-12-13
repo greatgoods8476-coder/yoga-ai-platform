@@ -1,12 +1,22 @@
-// Real, honest scope: Claude's API analyzes images, not raw video, so the
-// "mobility test" is a set of frames pulled from short recorded movements,
-// not a live-tracked video. This gets a genuine qualitative movement
-// assessment from a real model call -- not a numeric range-of-motion
-// measurement (that needs a dedicated pose-estimation pipeline, a separate
-// and much bigger project -- see ROADMAP Phase 3). The 0-100 "scores" below
-// are the same idea: a visual trend estimate for the dashboard, not a
-// clinical measurement.
+// Two complementary, honestly-scoped inputs, not one: Claude's vision API gives a qualitative
+// read of a set of frames pulled from each short recorded movement ("the knee looked bent") --
+// it cannot report a number. buildPoseMetricsBlock below adds real numbers on top: MediaPipe pose
+// estimation (backend/scripts/pose_biomechanics.py, no API key needed) detects actual body
+// landmarks per frame and computes real joint-angle geometry, which is included in the prompt as
+// explicit measured data for the model to reason from and compare against what it sees -- the
+// vision model still writes the narrative and makes the training-focus judgment call, but it is
+// no longer guessing the numbers themselves. See backend/src/data/biomechanicsMarkers.js for what
+// each marker/metric means, which camera angle it needs, and which have (and don't have) a real
+// evidence-based reference range -- several of these metrics (frontal-plane knee valgus
+// especially) have no validated absolute threshold, and the prompt is built to say so rather than
+// imply false precision. The 0-100 "scores" below remain a visual trend estimate for the
+// dashboard from the vision model, not a clinical measurement.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { generateVisionText, isAvailable } = require('./llmClient');
+const { analyzeFrames } = require('./poseEstimation');
+const { METRICS, validMetricsForMovement } = require('../data/biomechanicsMarkers');
 
 // Five recorded movements covering foot/ankle, knee, hip (including pelvic
 // tilt), overall movement quality/balance, and trunk/low back -- the
@@ -283,6 +293,93 @@ function parseScores(raw) {
 // null if the model didn't return a parseable section for them). potential
 // is deliberately scoped to "room for improvement on what this test showed"
 // -- never a talent/ceiling prediction, which a mobility test can't support.
+const EXT_BY_MEDIA_TYPE = { 'image/jpeg': '.jpg', 'image/png': '.png' };
+
+// Groups by poseKey (a movement's frames may come from several photos -- this is the "video"
+// part: aggregating across however many frames were captured for that movement, not analyzing
+// a single still), runs real pose estimation on each frame, keeps only the metrics that are
+// geometrically valid for that movement's camera angle, and reduces each metric across the
+// group's frames to its most informative single reading for a movement like this: the minimum
+// (deepest point reached -- e.g. squat/landing depth) and maximum (most extreme point reached --
+// e.g. peak valgus drift) rather than every individual frame value, which would be noise for the
+// prompt. Returns a plain-text block for the prompt, or null if pose estimation is unavailable
+// in this environment or detected nothing usable -- callers must work fine with null, same
+// fallback contract as llmClient.
+async function buildPoseMetricsBlock(photos) {
+  let tmpDir;
+  try {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mobility-pose-'));
+    const framePaths = photos.map((p, i) => {
+      const ext = EXT_BY_MEDIA_TYPE[p.mediaType] || '.jpg';
+      const framePath = path.join(tmpDir, `frame-${i}${ext}`);
+      fs.writeFileSync(framePath, Buffer.from(p.data, 'base64'));
+      return framePath;
+    });
+
+    const results = await analyzeFrames(framePaths);
+    if (!results) return null;
+
+    const byPoseKey = {};
+    photos.forEach((p, i) => {
+      (byPoseKey[p.poseKey] = byPoseKey[p.poseKey] || []).push(results[i]);
+    });
+
+    const lines = [];
+    for (const [poseKey, frames] of Object.entries(byPoseKey)) {
+      const detected = frames.filter((f) => f && f.detected);
+      if (detected.length === 0) continue;
+      const allowed = new Set(validMetricsForMovement(poseKey));
+
+      const values = {}; // metricKey (optionally "side.metricKey") -> array of numbers across frames
+      for (const frame of detected) {
+        for (const [metricKey] of Object.entries(METRICS)) {
+          if (!allowed.has(metricKey)) continue;
+          if (metricKey in frame && typeof frame[metricKey] === 'number') {
+            (values[metricKey] = values[metricKey] || []).push(frame[metricKey]);
+          }
+        }
+        for (const side of ['left', 'right']) {
+          const sideData = frame.sides && frame.sides[side];
+          if (!sideData) continue;
+          for (const [metricKey] of Object.entries(METRICS)) {
+            if (!allowed.has(metricKey)) continue;
+            const v = sideData[metricKey];
+            if (typeof v === 'number') {
+              const k = `${side}.${metricKey}`;
+              (values[k] = values[k] || []).push(v);
+            }
+          }
+        }
+      }
+
+      const parts = [];
+      for (const [key, nums] of Object.entries(values)) {
+        if (nums.length === 1) {
+          parts.push(`${key}=${nums[0]}`);
+        } else {
+          const min = Math.min(...nums);
+          const max = Math.max(...nums);
+          parts.push(`${key}: min=${min}, max=${max} (across ${nums.length} frames)`);
+        }
+      }
+      if (parts.length > 0) lines.push(`${poseKey}: ${parts.join('; ')}`);
+    }
+
+    if (lines.length === 0) return null;
+    return 'Automated pose-estimation measurements (MediaPipe body-landmark detection, not a visual '
+      + "guess -- real joint-angle geometry computed from detected body landmarks in these athlete's own "
+      + 'frames). Weigh these alongside what you see, but note: these are 2D single-camera measurements, '
+      + 'some metrics (frontal-plane knee valgus especially) have no validated absolute threshold and '
+      + 'should be read as relative/comparative signals only (asymmetry, or change from a previous test), '
+      + "not as precise clinical angles -- don't overstate the precision these numbers imply.\n"
+      + lines.join('\n');
+  } catch {
+    return null;
+  } finally {
+    if (tmpDir) fs.rm(tmpDir, { recursive: true, force: true }, () => {});
+  }
+}
+
 async function assessMobility(photos, previousTest = null, athleteContext = null) {
   if (!isAvailable()) {
     return { unavailable: true, assessment: null, flaggedLimitations: [], progressNote: null, trend: null, potential: null, scores: null };
@@ -299,6 +396,9 @@ async function assessMobility(photos, previousTest = null, athleteContext = null
         ? ` (flagged limitations at the time: ${previousTest.flaggedLimitations.join(', ')})`
         : ' (no limitations flagged at the time)') + '.';
   }
+
+  const poseMetricsBlock = await buildPoseMetricsBlock(photos);
+  if (poseMetricsBlock) prompt += `\n\n${poseMetricsBlock}`;
 
   const images = photos.map((p) => ({ mediaType: p.mediaType, data: p.data }));
   const raw = await generateVisionText({ system, prompt, images, maxTokens: 700 });
@@ -342,4 +442,4 @@ async function assessMobility(photos, previousTest = null, athleteContext = null
   return { unavailable: false, assessment, flaggedLimitations, progressNote, trend, potential, scores };
 }
 
-module.exports = { assessMobility, MOBILITY_TEST_POSES, LIMITATION_TAGS, TREND_VALUES, SCORE_KEYS };
+module.exports = { assessMobility, buildPoseMetricsBlock, MOBILITY_TEST_POSES, LIMITATION_TAGS, TREND_VALUES, SCORE_KEYS };
