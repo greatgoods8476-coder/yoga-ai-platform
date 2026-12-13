@@ -6,7 +6,7 @@
 // routineGenerator's tagMatches(). This just biases pose selection; the
 // actual picks still come from personalization on top of this template.
 module.exports = {
-  morning_mobility: { title: 'Morning Mobility', categories: ['hip_opener', 'shoulder_opener', 'spine_mobility', 'standing', 'breathwork'], durationMin: 15 },
+  morning_mobility: { title: 'Morning Mobility', categories: ['hip_opener', 'shoulder_opener', 'spine_mobility', 'ankle_mobility', 'standing', 'breathwork'], durationMin: 15 },
   evening_relaxation: { title: 'Evening Relaxation', categories: ['restorative', 'breathwork', 'seated', 'calming'], durationMin: 20 },
   beginner_yoga: { title: 'Beginner Yoga', categories: [], targetDifficulty: 'beginner', durationMin: 20 },
   advanced_yoga: { title: 'Advanced Yoga', categories: [], targetDifficulty: 'advanced', durationMin: 30 },
@@ -32,7 +32,7 @@ module.exports = {
   prenatal_yoga: { title: 'Prenatal Yoga', categories: ['prenatal_safe', 'breathwork', 'restorative'], stylesBias: ['prenatal'], durationMin: 20 },
   senior_mobility: { title: 'Senior Mobility', categories: ['senior_friendly', 'office_friendly'], durationMin: 15 },
   five_minute_stretch: { title: 'Daily Five-Minute Stretch', categories: [], durationMin: 5 },
-  twenty_minute_mobility: { title: 'Twenty-Minute Mobility', categories: ['hip_opener', 'shoulder_opener', 'spine_mobility'], durationMin: 20 },
+  twenty_minute_mobility: { title: 'Twenty-Minute Mobility', categories: ['hip_opener', 'shoulder_opener', 'spine_mobility', 'ankle_mobility'], durationMin: 20 },
   one_hour_full_body: { title: 'One-Hour Full Body Session', categories: [], durationMin: 60 },
   custom: { title: 'Your Personalized Practice', categories: [], durationMin: 20 },
 };

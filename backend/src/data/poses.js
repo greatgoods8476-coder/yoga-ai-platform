@@ -1115,7 +1115,7 @@ const LOWER_BODY_LOCOMOTION = [
     contraindications: [], equipment: ['wall'], defaultDurationSec: 25, breathingCue: 'Long steady exhale as you lean into the wall.',
     alignmentCues: ['back leg straight, heel pressed flat into the floor', 'both feet pointing straight ahead, not turned out', 'lean the hips toward the wall until a stretch is felt in the upper calf'],
     beginnerModifications: ['stand closer to the wall for a gentler angle'], advancedVariations: ['add a slight inward rotation of the back foot for a different fiber angle'],
-    relatedPoses: ['soleus-wall-stretch'], focusTags: [],
+    relatedPoses: ['soleus-wall-stretch'], focusTags: ['ankle_mobility'],
   },
   {
     slug: 'soleus-wall-stretch', name: 'Bent-Knee Soleus Stretch', sanskritName: null, category: 'standing', difficulty: 'beginner',
@@ -1124,7 +1124,7 @@ const LOWER_BODY_LOCOMOTION = [
     contraindications: [], equipment: ['wall'], defaultDurationSec: 25, breathingCue: 'Slow breath, sink the back knee gently forward over the heel.',
     alignmentCues: ['back knee bent, heel staying flat on the floor', 'both feet pointing forward', 'shift weight forward until the stretch is felt low in the calf, near the Achilles'],
     beginnerModifications: ['use fingertips on the wall for balance'], advancedVariations: ['hold a slow pulse, gently loading and releasing the stretch'],
-    relatedPoses: ['standing-calf-stretch', 'ankle-dorsiflexion-drill'], focusTags: [],
+    relatedPoses: ['standing-calf-stretch', 'ankle-dorsiflexion-drill'], focusTags: ['ankle_mobility'],
   },
   {
     slug: 'ankle-dorsiflexion-drill', name: 'Ankle Dorsiflexion Knee-to-Wall Drill', sanskritName: null, category: 'standing', difficulty: 'beginner',
@@ -1133,7 +1133,7 @@ const LOWER_BODY_LOCOMOTION = [
     contraindications: [], equipment: ['wall'], defaultDurationSec: 30, breathingCue: 'Breathe normally, small controlled reps rather than one long hold.',
     alignmentCues: ['foot a few inches from a wall, heel flat on the floor', 'drive the knee forward over the toes toward the wall without the heel lifting', 'walk the foot back slightly if the knee cannot reach the wall'],
     beginnerModifications: ['hold each rep for a couple seconds instead of moving continuously'], advancedVariations: ['move the foot back to find the true maximum distance from the wall'],
-    relatedPoses: ['soleus-wall-stretch'], focusTags: [],
+    relatedPoses: ['soleus-wall-stretch'], focusTags: ['ankle_mobility'],
   },
   {
     slug: 'ninety-ninety-hip-switch', name: '90/90 Hip Switch', sanskritName: null, category: 'seated', difficulty: 'intermediate',
@@ -1178,7 +1178,7 @@ const LOWER_BODY_LOCOMOTION = [
     contraindications: ['knee'], equipment: [], defaultDurationSec: 20, breathingCue: 'Slow breath, ease back gradually rather than dropping all at once.',
     alignmentCues: ['kneel with toes tucked under, sitting back toward the heels', 'keep the weight even between both feet', 'ease back only as far as feels like a stretch, not pain, through the sole of the foot'],
     beginnerModifications: ['place a rolled towel under the ankles for less intensity'], advancedVariations: ['sit fully back onto the heels for a deeper hold'],
-    relatedPoses: ['hero-pose'], focusTags: [],
+    relatedPoses: ['hero-pose'], focusTags: ['ankle_mobility'],
   },
   {
     slug: 'prone-single-leg-quad-stretch', name: 'Prone Single-Leg Quad Stretch', sanskritName: null, category: 'prone', difficulty: 'beginner',

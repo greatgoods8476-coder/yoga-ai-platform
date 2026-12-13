@@ -7,7 +7,7 @@ const DIFFICULTY_RANK = { beginner: 0, intermediate: 1, advanced: 2 };
 // its `focus_tags` (cross-cutting functional labels) — see tagMatches().
 const GOAL_CATEGORY_MAP = {
   flexibility: ['hamstring', 'hip_opener', 'chest_opener', 'shoulder_opener'],
-  mobility: ['hip_opener', 'shoulder_opener', 'spine_mobility'],
+  mobility: ['hip_opener', 'shoulder_opener', 'spine_mobility', 'ankle_mobility'],
   pain_reduction: ['restorative', 'office_friendly'],
   stress_reduction: ['restorative', 'calming', 'breathwork'],
   posture: ['backbend', 'chest_opener', 'office_friendly', 'posture'],

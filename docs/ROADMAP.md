@@ -247,7 +247,40 @@ bullet above and the relevant `.env.example` / README section.
       two pelvic-tilt/core-control drills above.
 - [ ] Seat/roster-based billing for programs — deferred pending a pricing
       model decision (seat-based vs. flat program license)
-- [ ] Remaining research gaps from the explicit research mandate: foot/
-      ankle strength-and-injury literature specifically, and established
-      "good vs. bad posture" comparison standards — not yet searched as of
-      this entry; queued as the next research pass.
+- [x] Researched ankle dorsiflexion specifically (foot intrinsic-muscle
+      strength literature came back thin — a genuine evidence gap, not
+      something found and skipped) — multiple reviews tie a dorsiflexion
+      range *deficit* to real injury risk: ankle sprain, Achilles
+      tendinopathy, metatarsal stress fracture, and patellar tendinopathy,
+      mechanistically via increased knee-valgus displacement and higher
+      peak ground-reaction forces during landing/squatting/step-down (the
+      body borrows range from the knee/hip when the ankle can't supply
+      enough). Concentric dorsiflexion strength was a risk factor in female
+      athletes specifically, not males, in the one meta-analysis that
+      tested it. This directly strengthens (not just validates) the
+      existing `foot_ankle`/`knee_squat` checklist bullets, which already
+      called out heel lift as a dorsiflexion proxy.
+  - **Found and fixed a real bug this surfaced**: four calf/ankle poses
+    added earlier this session (`standing-calf-stretch`,
+    `soleus-wall-stretch`, `ankle-dorsiflexion-drill`,
+    `kneeling-plantar-stretch`) had empty `focusTags`, meaning they could
+    never actually be surfaced by a flagged mobility limitation despite
+    existing for exactly that purpose — a gap of the same shape as the
+    soreness-vocabulary bug above. Added a new `ankle_mobility` tag to
+    `LIMITATION_TAGS`, tagged all four poses with it, added LIMITATIONS
+    tag-reasoning for heel lift/restricted dorsiflexion, and wired it into
+    the `mobility` goal category map and the general mobility routine
+    types so it's reachable from both the mobility-test and the
+    written-onboarding paths, not just one.
+- [x] Researched postural assessment validity ("good vs. bad posture"
+      comparison standards) — found there is no single validated "ideal
+      posture" standard to compare athletes against: visual judgment of
+      lumbar lordosis/kyphosis against a plumb line has poor validity
+      against actual radiographs (one classic study: correct on only 9 of
+      96 trials) and inter-rater reliability is often poor even when
+      intra-rater reliability is fair. This is a direct caution against
+      ever building a rigid "this is what the ideal body should look like"
+      comparison claim — it reinforces the same conservative, qualitative,
+      flag-only-the-pronounced-deviation approach already taken for pelvic
+      tilt and the FMS-validity finding above, rather than introducing a
+      new, differently-shaped overclaim.

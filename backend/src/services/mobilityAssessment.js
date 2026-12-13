@@ -70,6 +70,7 @@ const MOBILITY_TEST_POSES = [
 const LIMITATION_TAGS = [
   'hip_opener', 'hamstring', 'shoulder_opener', 'spine_mobility', 'balance',
   'core', 'chest_opener', 'strength', 'posture', 'arm_balance', 'twist',
+  'ankle_mobility',
 ];
 const TREND_VALUES = ['improved', 'same', 'regressed'];
 const SCORE_KEYS = ['strength', 'mobility', 'stability', 'flexibility', 'balance', 'movement_control', 'athletic_performance'];
@@ -94,8 +95,10 @@ be concrete about what you observe, not generic:
   control).
 - Knee (bodyweight squats, step-downs): knee valgus (knees caving inward) vs. varus, knee tracking relative to
   the toes, squat depth achieved, trunk lean/forward flexion, heel lift (often indicates limited ankle
-  dorsiflexion, not a knee problem itself), left/right symmetry on the step-down, control on the eccentric
-  (lowering) phase.
+  dorsiflexion, not a knee problem itself -- restricted dorsiflexion range is a real, evidence-backed driver of
+  both increased knee valgus and higher peak landing forces, since the body borrows range from the knee/hip when
+  the ankle can't supply enough), left/right symmetry on the step-down, control on the eccentric (lowering)
+  phase.
 - Hip (hip circles, deep lunge): apparent hip flexor length/tightness (limited lunge depth or excessive lumbar
   arch to compensate), rotational range in the circles, anterior vs. posterior pelvic tilt under load. Note: a
   mild anterior pelvic tilt is extremely common and usually symptom-free -- most people show some degree of it,
@@ -181,7 +184,10 @@ function buildSystem(hasPrevious, athleteContext) {
     + 'For each tag, choose it because it is the training focus that would actually address the underlying '
     + 'weakness behind what you observed -- reason from cause to correction, not just from body part to '
     + 'matching-sounding tag. Examples: knee valgus or a hip drop during single-leg balance reflects weak hip '
-    + 'abductors/external rotators, so flag strength and balance (not just hip_opener); a *pronounced* or '
+    + 'abductors/external rotators, so flag strength and balance (not just hip_opener); heel lift during the '
+    + 'squat/step-down, or visibly restricted range on the ankle dorsiflexion check itself, reflects a tight '
+    + 'calf/limited ankle range -- a real, evidence-backed contributor to knee valgus and harder landings, not '
+    + 'just a flexibility nice-to-have -- so flag ankle_mobility; a *pronounced* or '
     + 'asymmetric anterior pelvic tilt (not a normal, mild one -- most people have some degree of that) paired '
     + 'with limited lunge depth or guarding suggests tight hip flexors and an underused core/glutes are actually '
     + 'limiting this athlete, so flag hip_opener and core; a flattened, tucked-under posterior pelvic tilt '
