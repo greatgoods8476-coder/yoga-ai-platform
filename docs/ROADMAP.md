@@ -459,3 +459,34 @@ bullet above and the relevant `.env.example` / README section.
       different movement demands within the same sport "football"), and
       reliably normalizing it needs more care than this pass gives it —
       stated here rather than attempted half-confidently.
+- [x] **Two real gaps found by reviewing the screening against this
+      project's own research, not just assuming it was complete**: no
+      question asked about hamstring history at all, despite `hamstring`
+      being a core flag and this project's own research putting real
+      weight on it (eccentric strength as the one clearly evidence-backed
+      lever for strain prevention, the new `nordic-hamstring-curl` drill);
+      and no question asked about duck-feet/toe-out self-perception,
+      despite that being a named, recurring pattern in
+      `BIOMECHANICS_CHECKLIST` with its own corrective drill. Added
+      `hamstring_history` (multi-select: history of strain / feels tight
+      sprinting / none) and `foot_turnout_selfreport` (same never→often
+      scale as the existing knee-valgus question, for consistency) — now
+      16 questions total. `foot_turnout_selfreport` is treated as a hip
+      signal (`hip_opener` + `strength`), not an ankle one, matching the
+      checklist's own reasoning that duck-feet usually reflects hip
+      rotator imbalance, not foot shape. `hamstring` was added to
+      `SCREENING_CONTROLLABLE_FLAGS`, which also meant updating an
+      existing test that had used `'hamstring'` as its example of "a flag
+      only a real mobility test can set" — it no longer qualifies, a
+      direct, visible consequence of closing the gap, not a regression.
+      Named limit, stated plainly: this project's movements don't directly
+      test hamstring flexibility/strength themselves (no dedicated
+      hamstring movement in the 5-movement test), so this flag is
+      self-report context the model is told it can't visually confirm,
+      not a substitute for a real test. Proven the same two ways as
+      everything else here: automated tests for each new question's exact
+      flag-triggering threshold, and a live run against the real server —
+      submitted a real screening reporting hamstring strain history and
+      frequent duck-feet, and the real Postgres row came back with exactly
+      `['hip_opener', 'strength', 'hamstring']`. 114/114 backend tests
+      passing; mobile typechecks clean.

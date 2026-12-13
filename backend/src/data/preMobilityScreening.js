@@ -69,6 +69,12 @@ const SCREENING_QUESTIONS = [
     prompt: 'Any current or recurring foot pain -- arch, heel, ball of the foot, or toes? Describe where and when it happens. (Skip if none.)',
     mapsTo: 'Free text into athleteContext; can surface plantar fascia / big-toe (hallux) issues the structured options above don\'t have a category for.',
   },
+  {
+    key: 'foot_turnout_selfreport', section: 'foot_ankle', type: 'single_select',
+    prompt: 'When you stand or walk naturally, do your feet turn outward ("duck feet") instead of pointing straight ahead?',
+    options: ['never', 'rarely', 'sometimes', 'often', 'not_sure'],
+    mapsTo: 'Self-report companion to the duck-feet/stance-width criterion already in BIOMECHANICS_CHECKLIST\'s foot_ankle bullet -- a self-reported "sometimes"/"often" flags hip_opener and strength, matching the checklist\'s own reasoning (duck-feet usually reflects tight hip external rotators and/or weak hip internal rotators, not foot shape), so this is treated as a hip signal, not an ankle one.',
+  },
 
   // --- Section C: knee ------------------------------------------------------------------------
   {
@@ -95,6 +101,19 @@ const SCREENING_QUESTIONS = [
     key: 'low_back_detail', section: 'hip_low_back', type: 'free_response',
     prompt: "Describe your lower back, in your own words: any stiffness, a specific movement that bothers it, or anything a coach/PT has told you about it before.",
     mapsTo: 'Deliberately open-ended rather than multiple choice -- low-back presentations vary too much (flexion-intolerant vs. extension-intolerant vs. rotation-related) to force into a checkbox, and this is exactly the kind of nuance the trunk_lowback movement is designed to observe directly rather than rely on self-report alone.',
+  },
+
+  // --- Section D.5: hamstring -----------------------------------------------------------------
+  // Its own section, not folded into hip_low_back, given how much weight this project's own
+  // research puts on it (INJURY_PREVENTION_RESEARCH.md: eccentric strength as the one clearly
+  // evidence-backed lever for hamstring-strain prevention, Nordic curls, FIFA 11+) -- yet nothing
+  // in this questionnaire asked about it at all until now, a real gap given `hamstring` is a core
+  // flag/focus-tag already used throughout the pose library.
+  {
+    key: 'hamstring_history', section: 'hamstring', type: 'multi_select',
+    prompt: 'Any history of hamstring strains, or does the back of your thigh feel tight/at-risk when sprinting or kicking?',
+    options: ['history_of_strain', 'feels_tight_when_sprinting', 'none_of_these'],
+    mapsTo: 'Flags the hamstring tag directly -- the one area this questionnaire had no question for at all despite it being core to this project\'s non-contact-injury research (eccentric strength, the new nordic-hamstring-curl drill). A positive here also sharpens scrutiny on hip_mobility\'s hip-extension-adjacent movements, though hamstring flexibility/strength itself isn\'t something the current movement set directly tests -- that\'s a real, named limit (see ROADMAP), not glossed over.',
   },
 
   // --- Section E: training context -------------------------------------------------------------

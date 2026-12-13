@@ -202,6 +202,16 @@ function buildScreeningLines(screening) {
   if (footHistory.length) lines.push(`Previously told they have: ${footHistory.join(', ').replace(/_/g, ' ')}`);
   const footPainDetail = freeText(screening.foot_pain_detail);
   if (footPainDetail) lines.push(`Foot pain detail (self-reported): ${footPainDetail}`);
+  if (screening.foot_turnout_selfreport && ['sometimes', 'often'].includes(screening.foot_turnout_selfreport)) {
+    lines.push(`Athlete self-reports their feet turn outward (duck feet) ${screening.foot_turnout_selfreport} when standing/walking -- `
+      + 'usually a hip rotation/control pattern rather than a foot one; watch the resting stance in foot_ankle and the push-off in movement_quality.');
+  }
+
+  const hamstringHistory = dedupe(screening.hamstring_history).filter((v) => v && v !== 'none_of_these');
+  if (hamstringHistory.length) {
+    lines.push(`Hamstring: ${hamstringHistory.join(', ').replace(/_/g, ' ')} -- note this project\'s movements don\'t directly test `
+      + 'hamstring flexibility/strength themselves, so this is self-report context, not something you can confirm visually here.');
+  }
 
   if (screening.knee_valgus_selfreport && ['sometimes', 'often'].includes(screening.knee_valgus_selfreport)) {
     lines.push(`Athlete self-reports their knees ${screening.knee_valgus_selfreport} cave inward during squats/landing -- `

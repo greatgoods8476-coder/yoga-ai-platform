@@ -270,11 +270,17 @@ live-proved the same way: a real screening reporting an issue, then a
 second real one reporting it resolved, with `mobility_flags` actually
 checked in Postgres after each (`['balance','strength','hip_opener']` → `[]`).
 
-**Scope of what shipped**: backend is complete and tested (12 screening
-tests + 8 profile-relationship/edge-case tests, 106 total in the suite:
-question-set integrity, the three routes, that screening answers correctly
-do/don't reach the assessment
-prompt, and that they correctly do/don't reach the monthly plan).
+16 questions total as of the latest pass — two were added after reviewing
+the set against this project's own research rather than assuming it was
+complete: `hamstring_history` (no question asked about hamstring at all
+despite it being a core flag with real research behind it) and
+`foot_turnout_selfreport` (duck-feet self-perception, treated as a hip
+signal per `BIOMECHANICS_CHECKLIST`'s own reasoning, not a foot one).
+
+**Scope of what shipped**: backend is complete and tested (114 tests total
+in the suite: question-set integrity, the three routes, that screening
+answers correctly do/don't reach the assessment prompt, and that they
+correctly do/don't reach the monthly plan).
 **Mobile UI for taking this screening has not been built in this pass** —
 stated plainly rather than left implicit. `AssessmentStartScreen`/the
 monthly-exam flow still need a screen wired to these three endpoints before

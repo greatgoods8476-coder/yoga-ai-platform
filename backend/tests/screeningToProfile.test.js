@@ -30,6 +30,8 @@ test('deriveProfileUpdatesFromScreening maps pain/flags correctly and stays sile
     functional_instability: 'no',
     knee_valgus_selfreport: 'never',
     foot_shape_history: ['none_of_these'],
+    foot_turnout_selfreport: 'never',
+    hamstring_history: ['none_of_these'],
   });
   assert.deepEqual(boring.jointPainUpdates, {});
   assert.deepEqual(boring.mobilityFlags, []);
@@ -37,6 +39,26 @@ test('deriveProfileUpdatesFromScreening maps pain/flags correctly and stays sile
   assert.deepEqual(deriveProfileUpdatesFromScreening(null), { jointPainUpdates: {}, mobilityFlags: [] });
   assert.deepEqual(deriveProfileUpdatesFromScreening(undefined), { jointPainUpdates: {}, mobilityFlags: [] });
   assert.deepEqual(deriveProfileUpdatesFromScreening({}), { jointPainUpdates: {}, mobilityFlags: [] });
+});
+
+test('hamstring_history flags hamstring on either real option, not on none_of_these', () => {
+  assert.ok(deriveProfileUpdatesFromScreening({ hamstring_history: ['history_of_strain'] }).mobilityFlags.includes('hamstring'));
+  assert.ok(deriveProfileUpdatesFromScreening({ hamstring_history: ['feels_tight_when_sprinting'] }).mobilityFlags.includes('hamstring'));
+  assert.ok(deriveProfileUpdatesFromScreening({ hamstring_history: ['history_of_strain', 'feels_tight_when_sprinting'] }).mobilityFlags.includes('hamstring'));
+  assert.ok(!deriveProfileUpdatesFromScreening({ hamstring_history: ['none_of_these'] }).mobilityFlags.includes('hamstring'));
+  assert.ok(!deriveProfileUpdatesFromScreening({}).mobilityFlags.includes('hamstring'));
+});
+
+test('foot_turnout_selfreport flags hip_opener + strength at sometimes/often, not at never/rarely/not_sure', () => {
+  for (const value of ['sometimes', 'often']) {
+    const result = deriveProfileUpdatesFromScreening({ foot_turnout_selfreport: value });
+    assert.ok(result.mobilityFlags.includes('hip_opener'), `expected hip_opener for ${value}`);
+    assert.ok(result.mobilityFlags.includes('strength'), `expected strength for ${value}`);
+  }
+  for (const value of ['never', 'rarely', 'not_sure']) {
+    const result = deriveProfileUpdatesFromScreening({ foot_turnout_selfreport: value });
+    assert.ok(!result.mobilityFlags.includes('hip_opener'), `expected no hip_opener for ${value}`);
+  }
 });
 
 test('every single question key answerable with every one of its declared options, in every combination, derives without throwing', () => {
@@ -92,8 +114,10 @@ test('a screening never clears flags outside its controllable set -- a real mobi
   const athlete = await signupAndOnboard(server.baseUrl, uniqueEmail('screenpreserve'), 'password123');
 
   // Simulate what a real (vision-available) mobility test would have written: tags entirely
-  // outside the screening's controllable set.
-  await pool.query('UPDATE user_profiles SET mobility_flags = $1 WHERE user_id = $2', [['hamstring', 'core', 'twist'], athlete.userId]);
+  // outside the screening's controllable set (hamstring moved INTO that set once this project
+  // added a hamstring question -- see SCREENING_CONTROLLABLE_FLAGS -- so these three are chosen
+  // specifically because nothing in the screening questionnaire can ever produce them).
+  await pool.query('UPDATE user_profiles SET mobility_flags = $1 WHERE user_id = $2', [['core', 'twist', 'spine_mobility'], athlete.userId]);
 
   const post = await call(server.baseUrl, 'POST', '/mobility/screening', {
     token: athlete.token,
@@ -102,9 +126,9 @@ test('a screening never clears flags outside its controllable set -- a real mobi
   assert.equal(post.status, 201);
 
   const after = (await pool.query('SELECT mobility_flags FROM user_profiles WHERE user_id = $1', [athlete.userId])).rows[0];
-  assert.ok(after.mobility_flags.includes('hamstring'), 'a mobility-test-derived flag outside the screening\'s control must survive');
-  assert.ok(after.mobility_flags.includes('core'));
+  assert.ok(after.mobility_flags.includes('core'), 'a mobility-test-derived flag outside the screening\'s control must survive');
   assert.ok(after.mobility_flags.includes('twist'));
+  assert.ok(after.mobility_flags.includes('spine_mobility'));
   assert.ok(after.mobility_flags.includes('balance'), 'the new screening-derived flag must still be added');
 });
 
@@ -124,10 +148,12 @@ test('every question answered at once (the maximal real combination) round-trips
     pushoff_foot_feel: 'outside_edge_of_foot',
     foot_shape_history: ['flat_feet', 'feet_roll_inward_overpronation'],
     foot_pain_detail: 'Arch aches after long runs.',
+    foot_turnout_selfreport: 'often',
     knee_valgus_selfreport: 'often',
     patellar_pain_history: 'yes',
     hip_flexor_tightness_selfreport: 'often',
     low_back_detail: "Stiff in the morning, nothing a coach has flagged.",
+    hamstring_history: ['history_of_strain', 'feels_tight_when_sprinting'],
     training_days_per_week: '6_7',
     training_load_trend: 'increased_a_lot',
     anything_else: 'Just want to make sure my ankle is good before the season starts.',
@@ -144,7 +170,7 @@ test('every question answered at once (the maximal real combination) round-trips
   assert.equal(profile.joint_pain.knee, 2);
   assert.equal(profile.joint_pain.hip, 1);
   assert.equal(profile.joint_pain.back, 0);
-  for (const f of ['balance', 'strength', 'ankle_mobility', 'hip_opener']) assert.ok(profile.mobility_flags.includes(f));
+  for (const f of ['balance', 'strength', 'ankle_mobility', 'hip_opener', 'hamstring']) assert.ok(profile.mobility_flags.includes(f));
 });
 
 test('whitespace-only free-response text is stored but never produces a blank prompt line', async (t) => {

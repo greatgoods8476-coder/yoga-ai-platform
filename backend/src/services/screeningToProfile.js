@@ -25,8 +25,8 @@ const JOINT_PAIN_MAP = {
 // flag this derived needs to actually go away, not persist forever. A pure union could never do
 // that; only ever knowing the full controllable set lets the caller safely drop exactly what
 // this derivation no longer supports while leaving anything a real mobility test flagged (which
-// can include tags outside this set entirely, e.g. 'hamstring'/'core'/'twist') untouched.
-const SCREENING_CONTROLLABLE_FLAGS = ['balance', 'strength', 'ankle_mobility', 'hip_opener'];
+// can include tags outside this set entirely, e.g. 'core'/'twist'/'spine_mobility') untouched.
+const SCREENING_CONTROLLABLE_FLAGS = ['balance', 'strength', 'ankle_mobility', 'hip_opener', 'hamstring'];
 
 function deriveProfileUpdatesFromScreening(answers) {
   const jointPainUpdates = {};
@@ -49,6 +49,14 @@ function deriveProfileUpdatesFromScreening(answers) {
     const footHistory = (answers.foot_shape_history || []).filter((v, i, arr) => arr.indexOf(v) === i);
     if (footHistory.includes('flat_feet') || footHistory.includes('feet_roll_inward_overpronation')) flags.add('ankle_mobility');
     if (['often', 'sometimes'].includes(answers.hip_flexor_tightness_selfreport)) flags.add('hip_opener');
+    // Duck-feet is treated as a hip signal, not an ankle one -- matching BIOMECHANICS_CHECKLIST's
+    // own reasoning (usually tight hip external rotators / weak hip internal rotators).
+    if (['sometimes', 'often'].includes(answers.foot_turnout_selfreport)) {
+      flags.add('hip_opener');
+      flags.add('strength');
+    }
+    const hamstringHistory = (answers.hamstring_history || []).filter((v, i, arr) => arr.indexOf(v) === i);
+    if (hamstringHistory.includes('history_of_strain') || hamstringHistory.includes('feels_tight_when_sprinting')) flags.add('hamstring');
   }
 
   // The FULL recomputed set this submission supports, not a delta to add -- see

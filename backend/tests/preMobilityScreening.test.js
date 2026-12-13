@@ -93,6 +93,8 @@ test('screening answers that signal something flow into the assessment prompt, b
       training_load_trend: 'increased_a_lot',
       foot_shape_history: ['none_of_these'], // boring -- should NOT appear
       patellar_pain_history: 'no', // boring -- should NOT appear
+      foot_turnout_selfreport: 'often',
+      hamstring_history: ['history_of_strain'],
     },
   });
   assert.match(block, /ankle sprain/);
@@ -100,8 +102,17 @@ test('screening answers that signal something flow into the assessment prompt, b
   assert.match(block, /giving way.*knee/);
   assert.match(block, /knees often cave inward/);
   assert.match(block, /Training load has increased a lot/);
+  assert.match(block, /feet turn outward.*often/);
+  assert.match(block, /Hamstring:.*history of strain/);
   assert.doesNotMatch(block, /none_of_these/);
   assert.doesNotMatch(block, /patellar/i);
+});
+
+test('foot_turnout and hamstring_history stay silent on boring answers', () => {
+  const block = buildAthleteContextBlock({
+    screening: { foot_turnout_selfreport: 'never', hamstring_history: ['none_of_these'] },
+  });
+  assert.equal(block, '');
 });
 
 test('an empty/absent screening contributes nothing and does not crash the context block', () => {
