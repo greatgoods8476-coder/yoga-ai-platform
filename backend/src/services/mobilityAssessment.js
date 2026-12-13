@@ -168,12 +168,23 @@ be concrete about what you observe, not generic:
 // readable context lines. Only answers that actually signal something get a line -- a "no"/
 // "never"/"none_of_these" answer is the expected, uninteresting case and stays silent, same
 // spirit as jointPain only listing nonzero entries above.
+// Trims and treats whitespace-only as genuinely absent -- defense in depth alongside the route's
+// own normalization, since this function should stay correct regardless of what calls it.
+function freeText(value) {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  return trimmed || null;
+}
+function dedupe(list) {
+  return [...new Set(list || [])];
+}
+
 function buildScreeningLines(screening) {
   if (!screening) return [];
   const lines = [];
-  const injuries = (screening.recent_injuries || []).filter((v) => v && v !== 'none_of_these');
+  const injuries = dedupe(screening.recent_injuries).filter((v) => v && v !== 'none_of_these');
   if (injuries.length) lines.push(`Recently reported injuries (last 12 months, self-reported today): ${injuries.join(', ').replace(/_/g, ' ')}`);
-  if (screening.recent_injury_detail) lines.push(`Injury detail (self-reported): ${screening.recent_injury_detail}`);
+  const recentInjuryDetail = freeText(screening.recent_injury_detail);
+  if (recentInjuryDetail) lines.push(`Injury detail (self-reported): ${recentInjuryDetail}`);
 
   const pain = screening.current_pain || {};
   const painPoints = Object.entries(pain).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k.replace(/_/g, ' ')}=${v}/5`);
@@ -187,9 +198,10 @@ function buildScreeningLines(screening) {
     lines.push(`Athlete's own sense of where push-off power comes from: ${screening.pushoff_foot_feel.replace(/_/g, ' ')} `
       + '(compare against what you actually observe, don\'t just take this as fact).');
   }
-  const footHistory = (screening.foot_shape_history || []).filter((v) => v && v !== 'none_of_these' && v !== 'not_sure');
+  const footHistory = dedupe(screening.foot_shape_history).filter((v) => v && v !== 'none_of_these' && v !== 'not_sure');
   if (footHistory.length) lines.push(`Previously told they have: ${footHistory.join(', ').replace(/_/g, ' ')}`);
-  if (screening.foot_pain_detail) lines.push(`Foot pain detail (self-reported): ${screening.foot_pain_detail}`);
+  const footPainDetail = freeText(screening.foot_pain_detail);
+  if (footPainDetail) lines.push(`Foot pain detail (self-reported): ${footPainDetail}`);
 
   if (screening.knee_valgus_selfreport && ['sometimes', 'often'].includes(screening.knee_valgus_selfreport)) {
     lines.push(`Athlete self-reports their knees ${screening.knee_valgus_selfreport} cave inward during squats/landing -- `
@@ -201,13 +213,15 @@ function buildScreeningLines(screening) {
     lines.push(`Athlete self-reports ${screening.hip_flexor_tightness_selfreport} hip flexor tightness after sitting (self-perception only -- `
       + 'confirm or contrast against what you actually observe in hip_mobility).');
   }
-  if (screening.low_back_detail) lines.push(`Low back, in the athlete's own words: ${screening.low_back_detail}`);
+  const lowBackDetail = freeText(screening.low_back_detail);
+  if (lowBackDetail) lines.push(`Low back, in the athlete's own words: ${lowBackDetail}`);
 
   if (screening.training_load_trend && screening.training_load_trend.startsWith('increased')) {
     lines.push(`Training load has ${screening.training_load_trend.replace(/_/g, ' ')} recently -- a real, if imprecise, `
       + 'non-contact-injury-risk signal worth noting, not a reason to alarm.');
   }
-  if (screening.anything_else) lines.push(`Athlete's own note: ${screening.anything_else}`);
+  const anythingElse = freeText(screening.anything_else);
+  if (anythingElse) lines.push(`Athlete's own note: ${anythingElse}`);
 
   return lines;
 }

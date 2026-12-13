@@ -244,9 +244,25 @@ and the same chain was independently re-run live against a standalone
 queried directly from Postgres afterward to confirm `joint_pain.ankle` and
 `mobility_flags` actually changed, not inferred from indirect behavior.
 
+**Hardened against every real answer combination, not just the happy
+path**: partial/skipped questions, every option including contradictory
+multi-select combinations, whitespace-only free text, duplicate entries,
+malformed scale values. One real bug this surfaced and fixed: resubmitting a
+screening that *resolves* a previously-flagged issue (e.g. reported ankle
+instability, then a later screening says it's fine now) wasn't actually
+clearing the earlier flag — `mobility_flags` was only ever being unioned,
+never recomputed, so a resolved/corrected report would have stuck around
+forever. Each submission now fully recomputes and replaces only the subset
+of flags the screening can ever control, leaving anything a real mobility
+test flagged outside that subset (e.g. `hamstring`, `core`) untouched —
+live-proved the same way: a real screening reporting an issue, then a
+second real one reporting it resolved, with `mobility_flags` actually
+checked in Postgres after each (`['balance','strength','hip_opener']` → `[]`).
+
 **Scope of what shipped**: backend is complete and tested (12 screening
-tests + 3 profile-relationship tests: question-set integrity, the three
-routes, that screening answers correctly do/don't reach the assessment
+tests + 8 profile-relationship/edge-case tests, 106 total in the suite:
+question-set integrity, the three routes, that screening answers correctly
+do/don't reach the assessment
 prompt, and that they correctly do/don't reach the monthly plan).
 **Mobile UI for taking this screening has not been built in this pass** —
 stated plainly rather than left implicit. `AssessmentStartScreen`/the

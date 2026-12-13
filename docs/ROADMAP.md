@@ -394,3 +394,30 @@ bullet above and the relevant `.env.example` / README section.
       coaching output someone will actually act on. Still overridable via
       `ANTHROPIC_MODEL`; the cost tradeoff is stated in code and in
       README, not hidden.
+- [x] **Hardened the screening for every real answer combination**, not
+      just the happy path — systematically worked through the actual
+      combination space rather than assuming it was fine: partial/skipped
+      questions, every option (including logically contradictory
+      multi-select combinations, e.g. "none of these" picked alongside a
+      real injury), whitespace-only free text, duplicate multi-select
+      entries, malformed scale values (wrong type, out of range, negative,
+      non-finite), and — the one that found a real bug — **resubmitting a
+      screening that resolves a previously-flagged issue**. That last case
+      exposed that `mobility_flags` was only ever being unioned, never
+      recomputed: a flag from a resolved/corrected report would have stuck
+      around forever with no way to clear it short of a real mobility test
+      overwriting the whole array. Fixed in
+      `screeningToProfile.js`/`routes/mobility.js`: each submission now
+      fully recomputes and replaces only the subset of flags the screening
+      can ever control (`SCREENING_CONTROLLABLE_FLAGS`), leaving anything a
+      real mobility test flagged outside that subset (e.g. `hamstring`,
+      `core`) completely untouched — verified by a test that sets
+      mobility-test-style flags directly and confirms a screening
+      submission doesn't wipe them. 8 new tests, including a brute-force
+      test that tries every declared option of every question (and, for
+      multi-select, every option at once) and confirms none of it throws.
+      Live-proved the trickiest case again, not just unit-tested: a real
+      screening reporting an ankle/hip issue, then a second real screening
+      reporting it resolved, with the actual Postgres row checked after
+      each — flags went from `['balance','strength','hip_opener']` to `[]`.
+      106/106 backend tests passing; mobile typechecks clean.

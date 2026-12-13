@@ -18,6 +18,16 @@ const JOINT_PAIN_MAP = {
   low_back: 'back',
 };
 
+// The full set of flags this function can EVER produce. Exported so the caller can do a correct
+// replace-within-subset merge (see routes/mobility.js) instead of a pure union -- a screening is a
+// fresh "what's true right now" read (see preMobilityScreening.js), so if an athlete's answers
+// stop signaling an issue this submission (resolved, or a correction of a prior answer), the
+// flag this derived needs to actually go away, not persist forever. A pure union could never do
+// that; only ever knowing the full controllable set lets the caller safely drop exactly what
+// this derivation no longer supports while leaving anything a real mobility test flagged (which
+// can include tags outside this set entirely, e.g. 'hamstring'/'core'/'twist') untouched.
+const SCREENING_CONTROLLABLE_FLAGS = ['balance', 'strength', 'ankle_mobility', 'hip_opener'];
+
 function deriveProfileUpdatesFromScreening(answers) {
   const jointPainUpdates = {};
   const pain = (answers && answers.current_pain) || {};
@@ -36,12 +46,14 @@ function deriveProfileUpdatesFromScreening(answers) {
       flags.add('balance');
     }
     if (answers.pushoff_foot_feel === 'outside_edge_of_foot') flags.add('ankle_mobility');
-    const footHistory = answers.foot_shape_history || [];
+    const footHistory = (answers.foot_shape_history || []).filter((v, i, arr) => arr.indexOf(v) === i);
     if (footHistory.includes('flat_feet') || footHistory.includes('feet_roll_inward_overpronation')) flags.add('ankle_mobility');
     if (['often', 'sometimes'].includes(answers.hip_flexor_tightness_selfreport)) flags.add('hip_opener');
   }
 
-  return { jointPainUpdates, mobilityFlagsToAdd: [...flags] };
+  // The FULL recomputed set this submission supports, not a delta to add -- see
+  // SCREENING_CONTROLLABLE_FLAGS above for why that distinction matters.
+  return { jointPainUpdates, mobilityFlags: [...flags] };
 }
 
-module.exports = { deriveProfileUpdatesFromScreening };
+module.exports = { deriveProfileUpdatesFromScreening, SCREENING_CONTROLLABLE_FLAGS };

@@ -5,7 +5,7 @@ const { assessMobility, MOBILITY_TEST_POSES } = require('../services/mobilityAss
 const { stepLevel, levelInfo, decideLevelChange } = require('../services/levelAssessment');
 const { recordMobilityScores } = require('../services/progressMetrics');
 const { SCREENING_QUESTIONS } = require('../data/preMobilityScreening');
-const { deriveProfileUpdatesFromScreening } = require('../services/screeningToProfile');
+const { deriveProfileUpdatesFromScreening, SCREENING_CONTROLLABLE_FLAGS } = require('../services/screeningToProfile');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -43,9 +43,26 @@ router.get('/screening-questions', (req, res) => {
   res.json({ questions: SCREENING_QUESTIONS });
 });
 
+// Cleans up input shape without changing its meaning, before validation/storage: a free-response
+// answer that's whitespace-only becomes an empty string (so the "is this worth a prompt line"
+// truthy checks downstream in buildScreeningLines treat it as genuinely absent, not a blank line);
+// a multi_select with an accidental duplicate (a flaky double-tap client-side, say) gets deduped.
+// Unknown keys pass through untouched so the validation loop below still rejects them correctly.
+function normalizeScreeningAnswers(answers) {
+  const normalized = {};
+  for (const [key, value] of Object.entries(answers)) {
+    const question = SCREENING_QUESTIONS_BY_KEY[key];
+    if (question?.type === 'free_response' && typeof value === 'string') normalized[key] = value.trim();
+    else if (question?.type === 'multi_select' && Array.isArray(value)) normalized[key] = [...new Set(value)];
+    else normalized[key] = value;
+  }
+  return normalized;
+}
+
 router.post('/screening', async (req, res) => {
-  const { answers } = req.body || {};
-  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return res.status(400).json({ error: 'answers object is required' });
+  const { answers: rawAnswers } = req.body || {};
+  if (!rawAnswers || typeof rawAnswers !== 'object' || Array.isArray(rawAnswers)) return res.status(400).json({ error: 'answers object is required' });
+  const answers = normalizeScreeningAnswers(rawAnswers);
 
   for (const [key, value] of Object.entries(answers)) {
     const question = SCREENING_QUESTIONS_BY_KEY[key];
@@ -61,20 +78,24 @@ router.post('/screening', async (req, res) => {
 
   // Applied directly to user_profiles here, not only passed into the mobility test's prompt --
   // see screeningToProfile.js for why this can't wait on the vision-LLM assessment succeeding.
-  const { jointPainUpdates, mobilityFlagsToAdd } = deriveProfileUpdatesFromScreening(answers);
-  if (Object.keys(jointPainUpdates).length > 0 || mobilityFlagsToAdd.length > 0) {
-    const { rows: profileRows } = await pool.query(
-      'SELECT joint_pain, mobility_flags FROM user_profiles WHERE user_id = $1',
-      [req.userId]
+  // Always runs (even on an all-boring/empty submission): a screening is a fresh "what's true
+  // right now" read, so a prior submission's flagged issue that no longer shows up in THIS one
+  // (resolved, or a correction) must actually clear, not persist forever as a stale flag.
+  const { jointPainUpdates, mobilityFlags } = deriveProfileUpdatesFromScreening(answers);
+  const { rows: profileRows } = await pool.query(
+    'SELECT joint_pain, mobility_flags FROM user_profiles WHERE user_id = $1',
+    [req.userId]
+  );
+  if (profileRows[0]) {
+    const mergedJointPain = { ...(profileRows[0].joint_pain || {}), ...jointPainUpdates };
+    // Replace only the subset of flags this screening can ever control; anything a real mobility
+    // test flagged outside that subset (e.g. 'hamstring', 'core') is left exactly as it was.
+    const otherFlags = (profileRows[0].mobility_flags || []).filter((f) => !SCREENING_CONTROLLABLE_FLAGS.includes(f));
+    const mergedFlags = [...new Set([...otherFlags, ...mobilityFlags])];
+    await pool.query(
+      'UPDATE user_profiles SET joint_pain = $1, mobility_flags = $2, updated_at = now() WHERE user_id = $3',
+      [JSON.stringify(mergedJointPain), mergedFlags, req.userId]
     );
-    if (profileRows[0]) {
-      const mergedJointPain = { ...(profileRows[0].joint_pain || {}), ...jointPainUpdates };
-      const mergedFlags = [...new Set([...(profileRows[0].mobility_flags || []), ...mobilityFlagsToAdd])];
-      await pool.query(
-        'UPDATE user_profiles SET joint_pain = $1, mobility_flags = $2, updated_at = now() WHERE user_id = $3',
-        [JSON.stringify(mergedJointPain), mergedFlags, req.userId]
-      );
-    }
   }
 
   res.status(201).json({ screening: rows[0] });
