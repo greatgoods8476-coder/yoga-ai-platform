@@ -174,6 +174,54 @@ adaptation engine (`applyFeedback`), the exact mechanism a completed
 session's pain report already used, so it decays over time and steers
 pose selection the same way — no second "assistance" system.
 
+### Pre-mobility-test written screening
+
+Before every mobility test — the first one and every monthly retest — the
+athlete answers a short written screening (`backend/src/data/
+preMobilityScreening.js`), distinct from the one-time account-signup
+onboarding below. The difference is deliberate: onboarding sets up who this
+athlete generally is, once; this re-checks what's true *right now*, since
+injury status and training load change month to month and a mobility test
+should be read in light of today's answers, not a months-old snapshot.
+
+A mix of multiple-choice/scale questions (structured, directly actionable)
+and free-response ones (for nuance a checkbox can't carry — e.g. describing
+a lower-back issue, since presentations vary too much to force into a
+category). Every question maps to something the system can actually use —
+either biasing which movement the vision model scrutinizes hardest (a
+reported knee-instability flag sharpens attention on `knee_squat`/
+`movement_quality`; a reported ankle sprain sharpens `foot_ankle`), or
+feeding the controlled `LIMITATION_TAGS`/pain-tracking vocabulary already
+used elsewhere. Deliberately **excludes** anything the athlete can't
+actually know about themselves — there's no "what's your pelvic tilt?"
+question, because the posture-assessment-validity research already in
+`docs/INJURY_PREVENTION_RESEARCH.md` found even trained clinicians have poor
+inter-rater reliability judging this by eye on someone else; asking an
+athlete to self-diagnose their own invisible-to-them lower-back curve would
+be a guess dressed up as data. That's the mobility test's job, not a
+self-report question's.
+
+`GET /mobility/screening-questions` serves the question set, `POST
+/mobility/screening` validates and stores one submission
+(`pre_mobility_screenings` table), and `GET /mobility/screening/latest`
+returns the most recent one. `POST /mobility/tests` automatically pulls the
+athlete's latest screening and folds any answer that actually signals
+something into `athleteContext` (`mobilityAssessment.buildScreeningLines`) —
+a boring "no"/"never"/"none of these" answer stays silent in the prompt,
+same spirit as existing joint-pain reporting only listing nonzero entries.
+One genuinely new piece of ground covered: current foot/ankle pain is now
+tracked for the first time (`current_pain.feet_ankles`), a real gap given
+this project's foot-focused scope — the original onboarding's `joint_pain`
+only ever covered back/neck/hip/knee.
+
+**Scope of what shipped**: backend is complete and tested (12 new tests:
+question-set integrity, the three new routes, and that screening answers
+correctly do/don't reach the assessment prompt). **Mobile UI for taking this
+screening has not been built in this pass** — stated plainly rather than
+left implicit. `AssessmentStartScreen`/the monthly-exam flow still need a
+screen wired to these three endpoints before an athlete can actually take
+it end to end.
+
 ### AI mobility test
 
 Real, honest scope: Claude's API analyzes images, not raw video files, so

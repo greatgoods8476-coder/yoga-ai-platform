@@ -338,3 +338,30 @@ bullet above and the relevant `.env.example` / README section.
       read and the new pose-estimation layer. A real, separate change to
       `extractVideoFrames.ts`/`.web.ts` and capture frame rate, not done
       in this batch.
+- [x] **Pre-mobility-test written screening, backend complete** — a short
+      questionnaire (`backend/src/data/preMobilityScreening.js`, 14
+      questions, mixed multiple-choice/scale/free-response) taken before
+      every mobility test, not just once at signup, since injury status and
+      training load change month to month. Every question maps to a real
+      downstream use (biasing which movement the vision model scrutinizes,
+      or the controlled tag/pain vocabulary already in place) and none asks
+      the athlete to self-diagnose something only a trained eye or the
+      mobility test itself could judge (no pelvic-tilt self-report, per the
+      posture-assessment-validity finding above). `GET
+      /mobility/screening-questions`, `POST /mobility/screening`, `GET
+      /mobility/screening/latest`; `POST /mobility/tests` automatically
+      folds the latest screening into `athleteContext`
+      (`buildScreeningLines`) — a boring answer stays silent in the prompt,
+      same spirit as existing joint-pain reporting. New ground covered:
+      current foot/ankle pain is tracked for the first time
+      (`current_pain.feet_ankles`), closing a real gap (the original
+      onboarding's `joint_pain` only covered back/neck/hip/knee). 12 new
+      tests; also verified live against a real running server and real
+      Postgres instance, not just the test harness — real signup, real
+      question fetch, real submission, independent re-fetch confirming
+      actual persistence, and real validation rejection on bad input.
+- [ ] **Mobile UI for the written screening — not built yet**, stated
+      plainly. The backend is fully working and tested, but there is no
+      screen in the Expo app that calls these three endpoints yet; an
+      athlete cannot actually take this screening through the app until
+      `AssessmentStartScreen`/the monthly-exam flow are wired to it.

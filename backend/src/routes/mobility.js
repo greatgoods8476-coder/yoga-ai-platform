@@ -4,6 +4,7 @@ const { requireAuth } = require('../middleware/auth');
 const { assessMobility, MOBILITY_TEST_POSES } = require('../services/mobilityAssessment');
 const { stepLevel, levelInfo, decideLevelChange } = require('../services/levelAssessment');
 const { recordMobilityScores } = require('../services/progressMetrics');
+const { SCREENING_QUESTIONS } = require('../data/preMobilityScreening');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -11,9 +12,60 @@ router.use(requireAuth);
 const MAX_PHOTO_BASE64_CHARS = 4 * 1024 * 1024; // ~3MB of actual image data, generous but bounded
 const VALID_POSE_KEYS = new Set(MOBILITY_TEST_POSES.map((p) => p.key));
 const VALID_MEDIA_TYPES = new Set(['image/jpeg', 'image/png']);
+const MAX_FREE_RESPONSE_CHARS = 2000;
+const SCREENING_QUESTIONS_BY_KEY = Object.fromEntries(SCREENING_QUESTIONS.map((q) => [q.key, q]));
+
+function validateScreeningAnswer(question, value) {
+  if (question.type === 'multi_select') {
+    if (!Array.isArray(value) || !value.every((v) => question.options.includes(v))) return `${question.key} must be an array of: ${question.options.join(', ')}`;
+  } else if (question.type === 'single_select') {
+    if (!question.options.includes(value)) return `${question.key} must be one of: ${question.options.join(', ')}`;
+  } else if (question.type === 'scale_group') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return `${question.key} must be an object keyed by: ${question.groups.join(', ')}`;
+    for (const [k, v] of Object.entries(value)) {
+      if (!question.groups.includes(k)) return `${question.key}.${k} is not a recognized area`;
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < question.min || v > question.max) {
+        return `${question.key}.${k} must be a number between ${question.min} and ${question.max}`;
+      }
+    }
+  } else if (question.type === 'free_response') {
+    if (typeof value !== 'string' || value.length > MAX_FREE_RESPONSE_CHARS) return `${question.key} must be text under ${MAX_FREE_RESPONSE_CHARS} characters`;
+  }
+  return null;
+}
 
 router.get('/test-poses', (req, res) => {
   res.json({ poses: MOBILITY_TEST_POSES });
+});
+
+router.get('/screening-questions', (req, res) => {
+  res.json({ questions: SCREENING_QUESTIONS });
+});
+
+router.post('/screening', async (req, res) => {
+  const { answers } = req.body || {};
+  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return res.status(400).json({ error: 'answers object is required' });
+
+  for (const [key, value] of Object.entries(answers)) {
+    const question = SCREENING_QUESTIONS_BY_KEY[key];
+    if (!question) return res.status(400).json({ error: `unrecognized screening question: ${key}` });
+    const problem = validateScreeningAnswer(question, value);
+    if (problem) return res.status(400).json({ error: problem });
+  }
+
+  const { rows } = await pool.query(
+    'INSERT INTO pre_mobility_screenings (user_id, answers) VALUES ($1, $2) RETURNING id, answers, created_at',
+    [req.userId, JSON.stringify(answers)]
+  );
+  res.status(201).json({ screening: rows[0] });
+});
+
+router.get('/screening/latest', async (req, res) => {
+  const { rows } = await pool.query(
+    'SELECT id, answers, created_at FROM pre_mobility_screenings WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1',
+    [req.userId]
+  );
+  res.json({ screening: rows[0] || null });
 });
 
 router.post('/tests', async (req, res) => {
@@ -44,6 +96,11 @@ router.post('/tests', async (req, res) => {
     ? { assessment: priorRows[0].assessment, flaggedLimitations: priorRows[0].flagged_limitations || [] }
     : null;
 
+  const { rows: screeningRows } = await pool.query(
+    'SELECT answers FROM pre_mobility_screenings WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1',
+    [req.userId]
+  );
+
   const athleteContext = {
     sport: profile.sport,
     athleticPosition: profile.athletic_position,
@@ -54,6 +111,7 @@ router.post('/tests', async (req, res) => {
     jointPain: profile.joint_pain,
     currentFlexibility: profile.current_flexibility,
     currentMobility: profile.current_mobility,
+    screening: screeningRows[0]?.answers || null,
   };
 
   const result = await assessMobility(photos, previousTest, athleteContext);

@@ -163,6 +163,55 @@ be concrete about what you observe, not generic:
 // soccer player's ankle stability under load or a swimmer's overhead
 // shoulder range should get real weight, and a flagged past/current injury
 // should sharpen scrutiny of that specific joint rather than being ignored.
+// Converts raw answers from the pre-mobility-test written screening (see
+// backend/src/data/preMobilityScreening.js for what each question maps to and why) into
+// readable context lines. Only answers that actually signal something get a line -- a "no"/
+// "never"/"none_of_these" answer is the expected, uninteresting case and stays silent, same
+// spirit as jointPain only listing nonzero entries above.
+function buildScreeningLines(screening) {
+  if (!screening) return [];
+  const lines = [];
+  const injuries = (screening.recent_injuries || []).filter((v) => v && v !== 'none_of_these');
+  if (injuries.length) lines.push(`Recently reported injuries (last 12 months, self-reported today): ${injuries.join(', ').replace(/_/g, ' ')}`);
+  if (screening.recent_injury_detail) lines.push(`Injury detail (self-reported): ${screening.recent_injury_detail}`);
+
+  const pain = screening.current_pain || {};
+  const painPoints = Object.entries(pain).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k.replace(/_/g, ' ')}=${v}/5`);
+  if (painPoints.length) lines.push(`Current self-reported pain (today's screening): ${painPoints.join(', ')}`);
+
+  if (screening.functional_instability && screening.functional_instability !== 'no') {
+    lines.push(`Athlete reports a feeling of instability/"giving way" at the ${screening.functional_instability.replace('yes_', '')} `
+      + 'during cutting/pivoting/landing -- a real flag worth watching for specifically, not ordinary soreness.');
+  }
+  if (screening.pushoff_foot_feel && screening.pushoff_foot_feel !== 'not_sure') {
+    lines.push(`Athlete's own sense of where push-off power comes from: ${screening.pushoff_foot_feel.replace(/_/g, ' ')} `
+      + '(compare against what you actually observe, don\'t just take this as fact).');
+  }
+  const footHistory = (screening.foot_shape_history || []).filter((v) => v && v !== 'none_of_these' && v !== 'not_sure');
+  if (footHistory.length) lines.push(`Previously told they have: ${footHistory.join(', ').replace(/_/g, ' ')}`);
+  if (screening.foot_pain_detail) lines.push(`Foot pain detail (self-reported): ${screening.foot_pain_detail}`);
+
+  if (screening.knee_valgus_selfreport && ['sometimes', 'often'].includes(screening.knee_valgus_selfreport)) {
+    lines.push(`Athlete self-reports their knees ${screening.knee_valgus_selfreport} cave inward during squats/landing -- `
+      + 'scrutinize knee valgus in knee_squat and movement_quality closely.');
+  }
+  if (screening.patellar_pain_history === 'yes') lines.push('History of kneecap (patellar) pain reported -- pay extra attention to squat/landing depth and control.');
+
+  if (screening.hip_flexor_tightness_selfreport && ['often', 'sometimes'].includes(screening.hip_flexor_tightness_selfreport)) {
+    lines.push(`Athlete self-reports ${screening.hip_flexor_tightness_selfreport} hip flexor tightness after sitting (self-perception only -- `
+      + 'confirm or contrast against what you actually observe in hip_mobility).');
+  }
+  if (screening.low_back_detail) lines.push(`Low back, in the athlete's own words: ${screening.low_back_detail}`);
+
+  if (screening.training_load_trend && screening.training_load_trend.startsWith('increased')) {
+    lines.push(`Training load has ${screening.training_load_trend.replace(/_/g, ' ')} recently -- a real, if imprecise, `
+      + 'non-contact-injury-risk signal worth noting, not a reason to alarm.');
+  }
+  if (screening.anything_else) lines.push(`Athlete's own note: ${screening.anything_else}`);
+
+  return lines;
+}
+
 function buildAthleteContextBlock(ctx) {
   if (!ctx) return '';
   const lines = [];
@@ -181,6 +230,7 @@ function buildAthleteContextBlock(ctx) {
   }
   if (ctx.currentFlexibility) lines.push(`Self-reported flexibility: ${ctx.currentFlexibility}`);
   if (ctx.currentMobility) lines.push(`Self-reported joint mobility: ${ctx.currentMobility}`);
+  lines.push(...buildScreeningLines(ctx.screening));
   if (!lines.length) return '';
 
   return '\nThe athlete\'s written intake answers (use these to focus your assessment -- weight the movements '
@@ -442,4 +492,7 @@ async function assessMobility(photos, previousTest = null, athleteContext = null
   return { unavailable: false, assessment, flaggedLimitations, progressNote, trend, potential, scores };
 }
 
-module.exports = { assessMobility, buildPoseMetricsBlock, MOBILITY_TEST_POSES, LIMITATION_TAGS, TREND_VALUES, SCORE_KEYS };
+module.exports = {
+  assessMobility, buildPoseMetricsBlock, buildAthleteContextBlock,
+  MOBILITY_TEST_POSES, LIMITATION_TAGS, TREND_VALUES, SCORE_KEYS,
+};
