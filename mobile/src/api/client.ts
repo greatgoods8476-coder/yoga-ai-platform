@@ -112,6 +112,12 @@ export const api = {
     request<MobilityTestSubmitResult>('POST', '/mobility/tests', { token, body: { photos } }),
   mobilityTests: (token: string) => request<{ tests: MobilityTest[] }>('GET', '/mobility/tests', { token }),
   latestMobilityTest: (token: string) => request<{ test: MobilityTest | null }>('GET', '/mobility/tests/latest', { token }),
+
+  screeningQuestions: (token: string) => request<{ questions: ScreeningQuestion[] }>('GET', '/mobility/screening-questions', { token }),
+  submitScreening: (token: string, answers: ScreeningAnswers) =>
+    request<{ screening: { id: string; answers: ScreeningAnswers; created_at: string } }>('POST', '/mobility/screening', { token, body: { answers } }),
+  latestScreening: (token: string) =>
+    request<{ screening: { id: string; answers: ScreeningAnswers; created_at: string } | null }>('GET', '/mobility/screening/latest', { token }),
 };
 
 export type NotificationSuggestion = {
@@ -147,6 +153,25 @@ export type OnboardingState = {
   yogaLevel?: YogaLevel;
   aiModeEnabled?: boolean;
 };
+
+// Mirrors backend/src/data/preMobilityScreening.js's shape (minus `mapsTo`, which the server
+// strips before serving -- internal documentation, not something the client needs).
+export type ScreeningQuestion = {
+  key: string;
+  section: string;
+  type: 'multi_select' | 'single_select' | 'scale_group' | 'free_response';
+  prompt: string;
+  options?: string[];
+  groups?: string[];
+  min?: number;
+  max?: number;
+};
+
+// Keyed by ScreeningQuestion.key; value shape depends on that question's type (string[] for
+// multi_select, string for single_select, Record<string, number> for scale_group, string for
+// free_response) -- same loosely-typed-by-design contract the backend's own validation enforces
+// per-question rather than per-type-in-TypeScript.
+export type ScreeningAnswers = Record<string, unknown>;
 
 export type Pose = {
   id: string;

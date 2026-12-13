@@ -6,7 +6,7 @@ export default function AssessmentStartScreen({ onStart }: { onStart: () => void
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Let's build your plan</Text>
-      <Text style={styles.subtitle}>Two quick parts, then we'll map out your first month.</Text>
+      <Text style={styles.subtitle}>Three quick parts, then we'll map out your first month.</Text>
 
       <View style={styles.card}>
         <View style={styles.row}>
@@ -18,6 +18,13 @@ export default function AssessmentStartScreen({ onStart }: { onStart: () => void
         </View>
         <View style={styles.row}>
           <View style={styles.stepNumber}><Text style={styles.stepNumberText}>2</Text></View>
+          <View style={styles.stepBody}>
+            <Text style={styles.stepTitle}>Quick Health Screening</Text>
+            <Text style={styles.stepMeta}>~2-3 min · how you're feeling right now, any current pain</Text>
+          </View>
+        </View>
+        <View style={styles.row}>
+          <View style={styles.stepNumber}><Text style={styles.stepNumberText}>3</Text></View>
           <View style={styles.stepBody}>
             <Text style={styles.stepTitle}>Mobility Test</Text>
             <Text style={styles.stepMeta}>~5-6 min · record 5 short movements on camera</Text>

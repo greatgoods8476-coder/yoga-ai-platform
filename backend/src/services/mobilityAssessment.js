@@ -37,31 +37,31 @@ const MOBILITY_TEST_POSES = [
   {
     key: 'foot_ankle', label: 'Foot & Ankle Control',
     instructions: 'Rise onto your toes and lower slowly 3 times, then balance on one foot for 5 seconds and switch sides.',
-    cameraSetup: 'Front-facing, full body in frame (head to feet). Prop the phone upright about 6-8 ft away at roughly hip height -- '
+    cameraSetup: 'Front-facing, full body in frame (head to feet). Prop the phone upright about 6-8 ft away at roughly hip height — '
       + 'this angle catches hip drop during the single-leg balance, not just the feet.',
   },
   {
     key: 'knee_squat', label: 'Knee Movement & Strength',
     instructions: 'Perform 3 slow bodyweight squats, then a few slow step-downs from a low step or curb on each leg if you have one available.',
-    cameraSetup: 'Front-facing, full body in frame. Prop the phone upright about 6-8 ft away at knee-to-hip height -- '
+    cameraSetup: 'Front-facing, full body in frame. Prop the phone upright about 6-8 ft away at knee-to-hip height — '
       + 'this is the angle that actually shows knees caving in or tracking outside the toes.',
   },
   {
     key: 'hip_mobility', label: 'Hip Mobility & Stability',
     instructions: 'Perform a few hip circles in each direction, then hold a deep lunge stretch on each side.',
-    cameraSetup: 'From the SIDE this time (turn your whole body 90°, not just the phone) -- prop it about 6-8 ft away at hip height. '
+    cameraSetup: 'From the SIDE this time (turn your whole body 90°, not just the phone) — prop it about 6-8 ft away at hip height. '
       + 'A side view is what shows lunge depth and any lower-back arch compensating for tight hip flexors; a front view hides both.',
   },
   {
     key: 'movement_quality', label: 'Overall Movement & Balance',
     instructions: 'Jog in place for a few seconds, change direction quickly a couple of times, then finish with a brief single-leg balance. Feel free to include a movement common in your sport.',
-    cameraSetup: 'Front-facing, but back up further this time (10+ ft, or use a bigger space) -- you\'ll be moving side to side, '
+    cameraSetup: 'Front-facing, but back up further this time (10+ ft, or use a bigger space) — you\'ll be moving side to side, '
       + 'so leave enough width in frame that you don\'t step out of shot during the direction changes.',
   },
   {
     key: 'trunk_lowback', label: 'Trunk & Low Back Mobility',
     instructions: 'Stand naturally for a moment, then reach down toward your toes, stand back up and gently arch backward a little, then rotate your torso side to side a few times with your hands on your hips.',
-    cameraSetup: 'From the SIDE (turn your whole body 90°), full body in frame, about 6-8 ft away at hip height -- this angle shows '
+    cameraSetup: 'From the SIDE (turn your whole body 90°), full body in frame, about 6-8 ft away at hip height — this angle shows '
       + 'resting pelvic position, forward-fold depth (hips hinging vs. the lower back doing most of the rounding), and backward-arch '
       + 'range, all things a front view would hide. The side-to-side rotation will still read as general trunk mobility from this '
       + 'angle even though the exact rotational range is clearer from the front.',

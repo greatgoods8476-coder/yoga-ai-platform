@@ -360,11 +360,30 @@ bullet above and the relevant `.env.example` / README section.
       Postgres instance, not just the test harness — real signup, real
       question fetch, real submission, independent re-fetch confirming
       actual persistence, and real validation rejection on bad input.
-- [ ] **Mobile UI for the written screening — not built yet**, stated
-      plainly. The backend is fully working and tested, but there is no
-      screen in the Expo app that calls these three endpoints yet; an
-      athlete cannot actually take this screening through the app until
-      `AssessmentStartScreen`/the monthly-exam flow are wired to it.
+- [x] **Mobile UI for the written screening, built and live-verified.**
+      `mobile/src/screens/PreMobilityScreeningScreen.tsx` steps through the
+      16 questions one at a time (progress bar, auto-advance on a
+      single-select tap, explicit Next/Finish for multi-select/scale-group/
+      free-response, a per-question skip link plus a top-level "Skip
+      screening" exit — every question is optional by design). Wired into
+      both places a mobility test can happen: the first-time sequence and
+      every Monthly Exam retest; `AssessmentStartScreen` updated from two
+      steps to three. Verified live, not just typechecked: driven
+      end-to-end through a real Expo web preview with Playwright (real
+      signup → onboarding → all four question types exercised → real
+      submission), with the resulting Postgres row read back directly to
+      confirm it matches what was actually submitted. That pass caught and
+      fixed three real bugs before shipping: scale-group labels reading as
+      "Feet Ankles" instead of "Feet & Ankles", single-select questions
+      having no way to skip just that one question, and the API serving
+      its internal `mapsTo` dev-documentation field to the client for no
+      reason. It also surfaced an unrelated, pre-existing bug: several
+      pose-library `benefits`/`breathingCue` strings and the mobility
+      test's own camera-setup instructions used a literal `--` where the
+      rest of the app's copy uses a real em dash — fixed everywhere found
+      (poses.js, mobilityAssessment.js, MobilityTestScreen.tsx), not just
+      in the new screen. 114/114 backend tests passing; mobile typechecks
+      clean.
 - [x] **Written screening wired directly into the monthly plan**, not only
       into the mobility test's narrative (`backend/src/services/
       screeningToProfile.js`) — a reported pain level or instability flag

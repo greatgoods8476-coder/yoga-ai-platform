@@ -9,6 +9,7 @@ import WelcomeScreen from './src/screens/WelcomeScreen';
 import AssessmentStartScreen from './src/screens/AssessmentStartScreen';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 import MobilityTestScreen from './src/screens/MobilityTestScreen';
+import PreMobilityScreeningScreen from './src/screens/PreMobilityScreeningScreen';
 import PlanRevealScreen from './src/screens/PlanRevealScreen';
 import DefaultAvatarScreen from './src/screens/DefaultAvatarScreen';
 import HomeScreen from './src/screens/HomeScreen';
@@ -23,14 +24,16 @@ import PlanScreen from './src/screens/PlanScreen';
 import { useRegisterPushToken } from './src/hooks/usePushNotifications';
 import { theme } from './src/theme';
 
-type Screen = 'home' | 'session' | 'meditation' | 'progress' | 'social' | 'avatar' | 'plan' | 'examMobility' | 'examReveal';
+type Screen = 'home' | 'session' | 'meditation' | 'progress' | 'social' | 'avatar' | 'plan' | 'examScreening' | 'examMobility' | 'examReveal';
 
 // First-time sequence, walked through once right after signup: a (currently
-// placeholder) intro video, the written assessment, a baseline mobility
-// test that's deliberately downstream of it (assessMobility on the backend
-// reads the athlete's sport/position/injuries straight from those written
-// answers), then the first month's plan reveal with avatar setup.
-type FirstTimeStep = 'mobility' | 'planReveal' | 'avatarCustomize' | 'avatarDefault' | null;
+// placeholder) intro video, the written assessment, a short pre-mobility
+// screening (what's true right now -- current pain, recent injuries --
+// refreshed every cycle, not just at signup), a baseline mobility test
+// that's deliberately downstream of both (assessMobility on the backend
+// reads the athlete's sport/position/injuries/screening straight from those
+// written answers), then the first month's plan reveal with avatar setup.
+type FirstTimeStep = 'screening' | 'mobility' | 'planReveal' | 'avatarCustomize' | 'avatarDefault' | null;
 
 const INTRO_SEEN_KEY = 'yoga_ai_intro_seen';
 
@@ -78,7 +81,7 @@ function InnerApp() {
     Promise.all([api.latestMobilityTest(token), api.currentPlan(token)])
       .then(([testRes, planRes]) => {
         if (cancelled) return;
-        if (!testRes.test) setFirstTimeStep('mobility');
+        if (!testRes.test) setFirstTimeStep('screening');
         else if (!planRes.plan) setFirstTimeStep('planReveal');
       })
       .catch(() => {})
@@ -167,8 +170,18 @@ function InnerApp() {
         token={token}
         onComplete={() => {
           setOnboardingCompleted(true);
-          setFirstTimeStep('mobility');
+          setFirstTimeStep('screening');
         }}
+      />
+    );
+  }
+
+  if (firstTimeStep === 'screening') {
+    return (
+      <PreMobilityScreeningScreen
+        token={token}
+        onDone={() => setFirstTimeStep('mobility')}
+        onSkip={() => setFirstTimeStep('mobility')}
       />
     );
   }
@@ -200,6 +213,16 @@ function InnerApp() {
 
   if (firstTimeStep === 'avatarDefault') {
     return <DefaultAvatarScreen token={token} onDone={() => setFirstTimeStep(null)} />;
+  }
+
+  if (screen === 'examScreening') {
+    return (
+      <PreMobilityScreeningScreen
+        token={token}
+        onDone={() => setScreen('examMobility')}
+        onSkip={() => setScreen('examMobility')}
+      />
+    );
   }
 
   if (screen === 'examMobility') {
@@ -286,7 +309,7 @@ function InnerApp() {
         setActiveRoutine(routine);
         setScreen('session');
       }}
-      onMonthlyExam={() => setScreen('examMobility')}
+      onMonthlyExam={() => setScreen('examScreening')}
       onNavigate={setScreen}
     />
   );

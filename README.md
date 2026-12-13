@@ -281,11 +281,32 @@ signal per `BIOMECHANICS_CHECKLIST`'s own reasoning, not a foot one).
 in the suite: question-set integrity, the three routes, that screening
 answers correctly do/don't reach the assessment prompt, and that they
 correctly do/don't reach the monthly plan).
-**Mobile UI for taking this screening has not been built in this pass** —
-stated plainly rather than left implicit. `AssessmentStartScreen`/the
-monthly-exam flow still need a screen wired to these three endpoints before
-an athlete can actually take
-it end to end.
+
+**Mobile UI is now built**: `PreMobilityScreeningScreen.tsx` steps through
+the questions one at a time (matching `OnboardingScreen`'s established
+UX — a progress bar, auto-advance on a single-select tap, an explicit
+"Next"/"Finish" for multi-select/scale-group/free-response, since those can
+be legitimately empty), with a per-question skip link and a top-level "Skip
+screening" exit, since every question is optional by design. Wired into
+both places a mobility test can happen: the first-time sequence (right
+after onboarding, before the baseline test) and every Monthly Exam retest —
+`AssessmentStartScreen`'s copy updated from two steps to three accordingly.
+Verified live, not just typechecked: driven end-to-end through a real Expo
+web preview with Playwright (real signup, real onboarding, all four
+question types exercised, real submission), with the resulting Postgres row
+read back directly to confirm it matches what was actually submitted in the
+UI, and the flow correctly lands on the real mobility test screen
+afterward. That same pass caught and fixed three real, if small, bugs
+before they shipped: scale-group area labels reading as "Feet Ankles"
+instead of "Feet & Ankles", single-select questions having no way to skip
+just that one question (only abandon the whole screening), and the
+API serving its internal `mapsTo` developer-documentation field to the
+client over the wire for no reason. It also surfaced a pre-existing,
+unrelated bug: several pose-library `benefits`/`breathingCue` strings (and
+the mobility test's own camera-setup instructions) used a literal `--`
+where the rest of the app's user-facing copy uses a real em dash —
+harmless but visibly inconsistent polish, now fixed everywhere it was
+found, not just in the new screen.
 
 ### AI mobility test
 

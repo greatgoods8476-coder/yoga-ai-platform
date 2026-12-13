@@ -39,8 +39,13 @@ router.get('/test-poses', (req, res) => {
   res.json({ poses: MOBILITY_TEST_POSES });
 });
 
+// `mapsTo` is internal documentation (why this question exists, what it feeds downstream) for
+// developers reading preMobilityScreening.js -- not something a client needs or should see over
+// the wire, so it's stripped here rather than served as-is.
+const CLIENT_SCREENING_QUESTIONS = SCREENING_QUESTIONS.map(({ mapsTo, ...clientFields }) => clientFields);
+
 router.get('/screening-questions', (req, res) => {
-  res.json({ questions: SCREENING_QUESTIONS });
+  res.json({ questions: CLIENT_SCREENING_QUESTIONS });
 });
 
 // Cleans up input shape without changing its meaning, before validation/storage: a free-response

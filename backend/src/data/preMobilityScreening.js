@@ -34,7 +34,7 @@ const SCREENING_QUESTIONS = [
   },
   {
     key: 'recent_injury_detail', section: 'injury_history', type: 'free_response',
-    prompt: 'If you picked any injury above, briefly describe it -- what happened, which side, how long ago, and whether it feels fully recovered. (Skip if none.)',
+    prompt: 'If you picked any injury above, briefly describe it — what happened, which side, how long ago, and whether it feels fully recovered. (Skip if none.)',
     mapsTo: 'Passed through verbatim into athleteContext as free text for the assessment system prompt -- nuance (fully recovered vs. still guarded) that a checkbox can\'t carry, same role free-text past_injuries/current_injuries already play in onboarding.',
   },
   {
@@ -66,7 +66,7 @@ const SCREENING_QUESTIONS = [
   },
   {
     key: 'foot_pain_detail', section: 'foot_ankle', type: 'free_response',
-    prompt: 'Any current or recurring foot pain -- arch, heel, ball of the foot, or toes? Describe where and when it happens. (Skip if none.)',
+    prompt: 'Any current or recurring foot pain — arch, heel, ball of the foot, or toes? Describe where and when it happens. (Skip if none.)',
     mapsTo: 'Free text into athleteContext; can surface plantar fascia / big-toe (hallux) issues the structured options above don\'t have a category for.',
   },
   {
@@ -85,7 +85,7 @@ const SCREENING_QUESTIONS = [
   },
   {
     key: 'patellar_pain_history', section: 'knee', type: 'single_select',
-    prompt: 'Any history of kneecap (patellar) pain -- especially with stairs, squatting, or after sitting a long time?',
+    prompt: 'Any history of kneecap (patellar) pain — especially with stairs, squatting, or after sitting a long time?',
     options: ['yes', 'no'],
     mapsTo: 'Patellar tendinopathy risk factors (landing mechanics, knee flexion range) are already in INJURY_PREVENTION_RESEARCH.md -- a positive here raises scrutiny on landing/squat depth specifically.',
   },

@@ -1120,7 +1120,7 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'soleus-wall-stretch', name: 'Bent-Knee Soleus Stretch', sanskritName: null, category: 'standing', difficulty: 'beginner',
     styles: ['hatha', 'restorative'], primaryMuscles: ['calves', 'ankles'], secondaryMuscles: [],
-    benefits: ['targets the deeper calf muscle the straight-leg version misses -- key for ankle dorsiflexion range on landing'], commonMistakes: ['straightening the back knee, which shifts the stretch to the gastrocnemius instead'],
+    benefits: ['targets the deeper calf muscle the straight-leg version misses — key for ankle dorsiflexion range on landing'], commonMistakes: ['straightening the back knee, which shifts the stretch to the gastrocnemius instead'],
     contraindications: [], equipment: ['wall'], defaultDurationSec: 25, breathingCue: 'Slow breath, sink the back knee gently forward over the heel.',
     alignmentCues: ['back knee bent, heel staying flat on the floor', 'both feet pointing forward', 'shift weight forward until the stretch is felt low in the calf, near the Achilles'],
     beginnerModifications: ['use fingertips on the wall for balance'], advancedVariations: ['hold a slow pulse, gently loading and releasing the stretch'],
@@ -1138,7 +1138,7 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'ninety-ninety-hip-switch', name: '90/90 Hip Switch', sanskritName: null, category: 'seated', difficulty: 'intermediate',
     styles: ['power', 'hatha'], primaryMuscles: ['hip rotators', 'glutes'], secondaryMuscles: ['hip flexors'],
-    benefits: ['controls both internal and external hip rotation in one drill -- the rotational range a stride actually uses'], commonMistakes: ['leaning back on the hands and letting the hips do less of the work'],
+    benefits: ['controls both internal and external hip rotation in one drill — the rotational range a stride actually uses'], commonMistakes: ['leaning back on the hands and letting the hips do less of the work'],
     contraindications: ['hip', 'knee'], equipment: [], defaultDurationSec: 30, breathingCue: 'Exhale as you rotate from one side to the other.',
     alignmentCues: ['front shin at a right angle out to the side, back shin at a right angle behind', 'sit tall, both sit bones grounded', 'rotate through the hips to switch which leg is in front, keeping the motion slow and controlled'],
     beginnerModifications: ['use hands on the floor for support while switching sides'], advancedVariations: ['lift the back knee off the floor briefly during the switch'],
@@ -1165,7 +1165,7 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'leg-up-wall-hamstring-stretch', name: 'Leg-Up-Wall Hamstring Stretch', sanskritName: null, category: 'supine', difficulty: 'beginner',
     styles: ['hatha', 'restorative'], primaryMuscles: ['hamstrings'], secondaryMuscles: ['calves'],
-    benefits: ['isolated straight-leg hamstring length -- the range that limits stride length and hip hinge mechanics'], commonMistakes: ['letting the hips shift far from the wall, which reduces the actual stretch angle'],
+    benefits: ['isolated straight-leg hamstring length — the range that limits stride length and hip hinge mechanics'], commonMistakes: ['letting the hips shift far from the wall, which reduces the actual stretch angle'],
     contraindications: ['hamstring'], equipment: ['wall', 'strap'], defaultDurationSec: 30, breathingCue: 'Long slow exhales, letting the leg settle a little closer to vertical each breath.',
     alignmentCues: ['lie close to a wall, one leg extended up it', 'use a strap around the foot if the leg cannot rest fully on the wall', 'keep the extended knee soft rather than locked'],
     beginnerModifications: ['move the hips further from the wall to reduce the angle'], advancedVariations: ['flex and point the foot slowly to add a nerve-glide component'],
@@ -1201,7 +1201,7 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'worlds-greatest-stretch', name: "World's Greatest Stretch", sanskritName: null, category: 'standing', difficulty: 'intermediate',
     styles: ['power', 'vinyasa'], primaryMuscles: ['hip flexors', 'hamstrings'], secondaryMuscles: ['spine', 'glutes'],
-    benefits: ['a dynamic multi-joint sequence that preps hip extension, hamstring length, and thoracic rotation together -- built for pre-run/pre-sprint warm-up, not a static hold'], commonMistakes: ['rushing through the sequence instead of pausing briefly at each position'],
+    benefits: ['a dynamic multi-joint sequence that preps hip extension, hamstring length, and thoracic rotation together — built for pre-run/pre-sprint warm-up, not a static hold'], commonMistakes: ['rushing through the sequence instead of pausing briefly at each position'],
     contraindications: ['knee', 'hip'], equipment: [], defaultDurationSec: 35, breathingCue: 'Exhale into the lunge, exhale again as you rotate open.',
     alignmentCues: ['step into a deep lunge, back leg straight, rear foot flexed', 'plant both hands inside the front foot, then drop the rear hip down for the hip flexor stretch', 'rotate the front-side arm up toward the ceiling, opening the chest and spine toward the front leg'],
     beginnerModifications: ['skip the rotation and hold just the lunge position'], advancedVariations: ['straighten the front leg between reps for an added hamstring stretch'],
@@ -1210,7 +1210,7 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'short-foot-arch-activation', name: 'Short Foot Arch Activation', sanskritName: null, category: 'seated', difficulty: 'beginner',
     styles: ['power', 'hatha'], primaryMuscles: ['ankles'], secondaryMuscles: [],
-    benefits: ['trains the small muscles that actively hold the arch up, directly countering ankle/arch collapse under load -- a correctable pattern worth training, not just stretching around'],
+    benefits: ['trains the small muscles that actively hold the arch up, directly countering ankle/arch collapse under load — a correctable pattern worth training, not just stretching around'],
     commonMistakes: ['curling the toes under instead of drawing the ball of the foot toward the heel', 'gripping the floor with the toes'],
     contraindications: [], equipment: [], defaultDurationSec: 25, breathingCue: 'Breathe normally, this is a small, precise muscle contraction, not a strain.',
     alignmentCues: ['foot flat on the floor, toes relaxed and spread', 'draw the ball of the foot toward the heel to dome the arch, without curling the toes', 'hold the dome for a few seconds, then release slowly'],
@@ -1220,12 +1220,12 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'big-toe-independence-drill', name: 'Big Toe Independence Drill', sanskritName: null, category: 'seated', difficulty: 'beginner',
     styles: ['power'], primaryMuscles: ['ankles'], secondaryMuscles: [],
-    benefits: ['builds the specific motor control -- lifting/pressing the big toe independently of the other four -- '
+    benefits: ['builds the specific motor control — lifting/pressing the big toe independently of the other four — '
       + 'that EMG/MRI research links to activating the intrinsic foot muscles behind windlass/arch function, distinct '
       + 'from general foot strength or the ankle/calf-focused drills above'],
     commonMistakes: ['curling the toes under instead of pressing the big toe straight down', 'the whole foot tensing '
       + 'as one block instead of actually isolating the big toe from the rest'],
-    contraindications: [], equipment: [], defaultDurationSec: 30, breathingCue: 'Breathe normally -- this is about control, not a stretch or a strain.',
+    contraindications: [], equipment: [], defaultDurationSec: 30, breathingCue: 'Breathe normally — this is about control, not a stretch or a strain.',
     alignmentCues: ['sit with the foot flat on the floor', 'press the big toe down into the floor while lifting the other four toes up off the floor', 'reverse it: lift the big toe while pressing the other four down, keeping the arch and ankle still'],
     beginnerModifications: ['use a hand to help lift or press the toes at first, until the muscles find the pattern on their own'],
     advancedVariations: ['practice the same isolation standing', 'practice it standing with more weight shifted onto that foot'],
@@ -1234,7 +1234,7 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'seated-hip-internal-rotation-drill', name: 'Seated Hip Internal Rotation Drill', sanskritName: null, category: 'seated', difficulty: 'intermediate',
     styles: ['power', 'hatha'], primaryMuscles: ['hip rotators', 'glutes'], secondaryMuscles: ['core'],
-    benefits: ['builds active internal rotation strength and control -- the piece most often missing behind a habitual duck-feet, toe-out stance'], commonMistakes: ['rotating from the lower back or rocking the pelvis instead of isolating the hip'],
+    benefits: ['builds active internal rotation strength and control — the piece most often missing behind a habitual duck-feet, toe-out stance'], commonMistakes: ['rotating from the lower back or rocking the pelvis instead of isolating the hip'],
     contraindications: ['hip', 'knee'], equipment: ['chair'], defaultDurationSec: 25, breathingCue: 'Exhale as the shins rotate outward together, keeping the movement slow and controlled.',
     alignmentCues: ['sit tall, knees bent to a right angle, feet wider than the knees', 'keeping the knees together, rotate both shins outward like opening a book, then draw them back to center', 'move slowly and stop the moment the pelvis wants to rock to compensate'],
     beginnerModifications: ['use hands lightly on the knees for feedback on the direction of movement'], advancedVariations: ['perform standing on one leg for an added balance/control challenge'],
@@ -1243,7 +1243,7 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'narrow-stance-alignment-drill', name: 'Narrow-Stance Alignment Drill', sanskritName: null, category: 'standing', difficulty: 'beginner',
     styles: ['power', 'hatha'], primaryMuscles: ['ankles', 'hips'], secondaryMuscles: ['quadriceps'],
-    benefits: ['retrains a narrower, forward-pointing standing stance -- a wide, outward-turned habitual stance usually reflects a compensation, not a fixed foot shape, and is worth actively practicing out of'],
+    benefits: ['retrains a narrower, forward-pointing standing stance — a wide, outward-turned habitual stance usually reflects a compensation, not a fixed foot shape, and is worth actively practicing out of'],
     commonMistakes: ['only adjusting the feet without also feeling for the hips following the correction'],
     contraindications: [], equipment: ['mirror'], defaultDurationSec: 30, breathingCue: 'Settle into the new position for a few full, easy breaths.',
     alignmentCues: ['stand with feet hip-width apart, toes pointing forward rather than turned out', 'let the weight settle evenly across the whole foot, not rolled to the outer edge', 'notice where this asks the hips or ankles to work differently than the habitual stance'],
@@ -1253,7 +1253,7 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'wall-squat-knee-tracking-drill', name: 'Wall-Assisted Squat with Knee Tracking Cue', sanskritName: null, category: 'standing', difficulty: 'intermediate',
     styles: ['power'], primaryMuscles: ['quadriceps', 'glutes'], secondaryMuscles: ['ankles', 'core'],
-    benefits: ['trains a healthy squat pattern with real-time feedback -- knees tracking in line with the toes rather than caving in or drifting, which is the single most common breakdown to watch for in a squat'],
+    benefits: ['trains a healthy squat pattern with real-time feedback — knees tracking in line with the toes rather than caving in or drifting, which is the single most common breakdown to watch for in a squat'],
     commonMistakes: ['letting the knees drift inward as the squat gets deeper or more fatiguing', 'rising up onto the toes instead of keeping weight through the whole foot'],
     contraindications: ['knee'], equipment: ['wall'], defaultDurationSec: 30, breathingCue: 'Inhale on the way down, exhale to drive back up.',
     alignmentCues: ['stand facing a wall, close enough that the knees would touch it at the bottom of the squat if they drifted forward or inward', 'lower slowly, actively keeping the knees tracking straight out over the toes', 'press through the whole foot to stand back up, without the knees touching the wall'],
@@ -1263,7 +1263,7 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'pelvic-tilt-control-drill', name: 'Pelvic Tilt Control Drill', sanskritName: null, category: 'supine', difficulty: 'beginner',
     styles: ['power', 'hatha'], primaryMuscles: ['core', 'glutes'], secondaryMuscles: ['lower back'],
-    benefits: ['builds basic active control over anterior/posterior pelvic tilt -- a mild anterior tilt is normal and usually '
+    benefits: ['builds basic active control over anterior/posterior pelvic tilt — a mild anterior tilt is normal and usually '
       + 'symptom-free, but this drill gives an athlete a reference point for where neutral actually is and the ability to find '
       + 'it on command, which is the foundation other core and hip work builds on'],
     commonMistakes: ['using the legs or feet to push the tilt instead of the deep abdominals and glutes', 'holding the breath while tilting'],
@@ -1275,7 +1275,7 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'dead-bug-core-drill', name: 'Dead Bug Core Stability Drill', sanskritName: null, category: 'supine', difficulty: 'beginner',
     styles: ['power'], primaryMuscles: ['core'], secondaryMuscles: ['hip flexors'],
-    benefits: ['trains the core to resist the lower back arching and the pelvis tilting forward while the limbs move -- directly '
+    benefits: ['trains the core to resist the lower back arching and the pelvis tilting forward while the limbs move — directly '
       + 'builds the trunk control that a pronounced, uncontrolled anterior pelvic tilt under load is usually missing'],
     commonMistakes: ['letting the lower back arch off the floor as the arm/leg extend', 'moving too fast to actually control the trunk'],
     contraindications: ['back'], equipment: [], defaultDurationSec: 30, breathingCue: 'Exhale as the arm and leg extend away, inhale as they return.',
@@ -1286,7 +1286,7 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'nordic-hamstring-curl', name: 'Nordic Hamstring Curl', sanskritName: null, category: 'tabletop', difficulty: 'advanced',
     styles: ['power'], primaryMuscles: ['hamstrings'], secondaryMuscles: ['glutes'],
-    benefits: ['eccentric hamstring strength -- the single most evidence-backed modifiable factor in hamstring strain '
+    benefits: ['eccentric hamstring strength — the single most evidence-backed modifiable factor in hamstring strain '
       + 'prevention, with meta-analyses showing programs that include it roughly halve strain rates'],
     commonMistakes: ['bending at the hips instead of staying in one straight line from knee to head', 'letting the fall '
       + 'speed up instead of resisting it the whole way down', 'catching with the arms immediately instead of resisting '
@@ -1296,7 +1296,7 @@ const LOWER_BODY_LOCOMOTION = [
     alignmentCues: ['kneel with the ankles firmly anchored (a partner\'s hands or a sturdy fixed object)', 'keep the hips '
       + 'extended and the body in one straight line from knee to head the whole time', 'lean forward slowly from the '
       + 'knees only, letting the hamstrings resist the fall for as long as possible before catching with the hands'],
-    beginnerModifications: ['catch and push back up sooner -- even a short controlled range builds the same eccentric '
+    beginnerModifications: ['catch and push back up sooner — even a short controlled range builds the same eccentric '
       + 'pattern', 'start from a wall-supported version with much less range'],
     advancedVariations: ['slow the descent further', 'add a brief isometric hold partway down before continuing'],
     relatedPoses: ['dead-bug-core-drill'], focusTags: ['strength'],
@@ -1304,8 +1304,8 @@ const LOWER_BODY_LOCOMOTION = [
   {
     slug: 'deceleration-stick-landing-drill', name: 'Deceleration Stick-Landing Drill', sanskritName: null, category: 'standing', difficulty: 'intermediate',
     styles: ['power'], primaryMuscles: ['quadriceps', 'glutes'], secondaryMuscles: ['core'],
-    benefits: ['rehearses the exact landing pattern -- deep knee bend, knees tracking over the toes, a quiet controlled '
-      + 'stick -- that the injury-prevention literature associates with lower non-contact knee loading, versus landing '
+    benefits: ['rehearses the exact landing pattern — deep knee bend, knees tracking over the toes, a quiet controlled '
+      + 'stick — that the injury-prevention literature associates with lower non-contact knee loading, versus landing '
       + 'stiff-legged and with the knees caving inward'],
     commonMistakes: ['landing with the knees caving inward', 'landing stiff-legged with a shallow knee bend', 'landing '
       + 'loud or off-balance instead of sticking it quietly'],
