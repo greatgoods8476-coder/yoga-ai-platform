@@ -130,9 +130,20 @@ but "none") unlocks position, season phase, and primary training goal
 questions (`build_strength`, `explosiveness`, `injury_prevention`,
 `inseason_recovery`, or `mobility_for_sport`). That goal maps to an existing
 strength-oriented routine type (`strength_yoga`, `power_yoga`,
-`athlete_recovery`, `hip_mobility`) already present in
-`data/routineTypes.js` — no new pose-scoring logic was needed, the routine
-generator already supported strength/core/balance-focused sessions.
+`athlete_recovery`, `hip_mobility`) already present in `data/routineTypes.js`.
+
+**Sport itself also now biases actual pose selection**, not just the
+mobility test's narrative (`backend/src/data/sportFocus.js`) — this closed a
+real gap where two athletes with the same goal but different sports were
+getting identically-scored routines, which doesn't match this app's actual
+premise of tailoring to the individual athlete. `sport` is free text, not an
+enum, so `normalizeSport` does loose keyword matching against this project's
+narrowed scope (football/basketball/track), falling back to no bias at all
+for anything else — proven live: two real athletes with identical
+onboarding answers except sport produced two real, differently-composed
+generated routines. Deliberately sport-level only, not position-level yet —
+`athletic_position`'s free text has far more real-world variation and isn't
+reliably normalized yet, a stated next step, not silently skipped.
 
 **There's currently no self-serve "create your program" UI** — a user becomes
 a coach only by creating an organization (`POST /orgs`), which the demo seed

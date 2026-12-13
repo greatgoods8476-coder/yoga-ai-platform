@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const ROUTINE_TYPES = require('../data/routineTypes');
+const { normalizeSport, SPORT_FOCUS_MAP } = require('../data/sportFocus');
 
 const DIFFICULTY_RANK = { beginner: 0, intermediate: 1, advanced: 2 };
 
@@ -180,6 +181,14 @@ function scorePose(pose, profile, routineType, dateStamp) {
   // type, so a flagged hip_opener limitation biases pose selection exactly
   // like a 'flexibility' goal would, no separate scoring path needed.
   if (tagMatches(pose, profile.mobility_flags || [])) score += 2;
+
+  // Sport-specific bias (see data/sportFocus.js) -- without this, two athletes with the same
+  // goal but different sports got identically-scored pose selection, which doesn't match this
+  // app's actual premise of tailoring to the individual athlete. normalizeSport returns null for
+  // anything outside this project's narrowed scope (or an empty/"none" sport), so this is a
+  // pure no-op for every athlete it doesn't confidently recognize -- never a regression.
+  const sport = normalizeSport(profile.sport);
+  if (sport && tagMatches(pose, SPORT_FOCUS_MAP[sport] || [])) score += 2;
 
   const favoredStyles = new Set([...(profile.favorite_yoga_styles || []), ...(routineType.stylesBias || [])]);
   if ((pose.styles || []).some((s) => favoredStyles.has(s))) score += 2;

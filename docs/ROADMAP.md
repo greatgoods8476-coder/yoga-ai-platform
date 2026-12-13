@@ -421,3 +421,41 @@ bullet above and the relevant `.env.example` / README section.
       reporting it resolved, with the actual Postgres row checked after
       each — flags went from `['balance','strength','hip_opener']` to `[]`.
       106/106 backend tests passing; mobile typechecks clean.
+- [x] **Found and closed a real "we're not actually tailoring to the
+      athlete" gap**: `sport`, `athletic_position`, and `season_phase` were
+      collected at onboarding, stored, and already fed into the mobility
+      test's AI narrative — but `routineGenerator.scorePose`, the engine
+      that actually picks poses for routines and the monthly plan, never
+      referenced any of them. Two athletes with the same stated goal but
+      different sports got identically-scored pose selection — exactly the
+      opposite of this project's actual premise. Closed for sport
+      specifically (`backend/src/data/sportFocus.js`): `normalizeSport`
+      does loose, case-insensitive keyword matching against this project's
+      narrowed scope (football/basketball/track) since `sport` is free
+      text, not an enum, falling back to `null` (today's pre-existing
+      behavior, zero bias) for anything unrecognized — purely additive,
+      never a regression for an athlete outside those three sports or with
+      no sport reported. `SPORT_FOCUS_MAP` biases `scorePose` the same
+      `tagMatches` way goals/mobility_flags already do (+2), grounded in
+      this project's own non-contact-injury research (basketball's
+      cutting/landing demands → `ankle_mobility`/`balance`/`strength`;
+      football's stance/cutting demands → `hip_opener`/`core`/`strength`;
+      track's sprint/push-off mechanics → `hamstring`/`hip_opener`/
+      `ankle_mobility`). Deliberately sport-level only, not
+      position-level — `athletic_position`'s free text can't be reliably
+      normalized yet without real risk of misclassifying someone's actual
+      position, stated as a known scope limit, not silently skipped.
+      Proven two ways: an automated test confirms two identical profiles
+      differing only in `sport` produce genuinely different `scorePose`
+      output for the same pose, and messy real-world input ("Track AND
+      FIELD") scores identically to the clean form; live-proved against the
+      real server too — two real athletes, identical onboarding answers
+      except sport, produced two real, differently-composed generated
+      routines (36 vs. 35 poses, confirmed non-identical pose selection).
+      111/111 backend tests passing; mobile typechecks clean.
+- [ ] **Position-level tailoring — a known, real next step, not done.**
+      `athletic_position` is free text with far more real-world variation
+      than `sport` (a lineman vs. a skill-position player have very
+      different movement demands within the same sport "football"), and
+      reliably normalizing it needs more care than this pass gives it —
+      stated here rather than attempted half-confidently.
