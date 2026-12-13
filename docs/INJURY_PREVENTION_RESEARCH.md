@@ -256,6 +256,97 @@ Sources: [Nordic hamstring curls — narrative review](https://www.researchgate.
   building a rigid "this is what the ideal body should look like"
   comparison claim into the product.
 
+## The foot-to-knee kinetic chain, down to the big toe specifically
+
+The user asked for granularity down to "foot arch, big toe movement to knee
+mobility" specifically, so this is a deeper dive on one link of the chain
+rather than a new topic area.
+
+- **The big toe needs a lot of dorsiflexion for normal push-off** —
+  estimates vary a lot by measurement method (passive vs. loaded, barefoot
+  vs. shod), from ~45-65° in a stiff shoe up to 60-90° barefoot in older
+  literature. The exact number matters less than the mechanism: hallux
+  dorsiflexion drives the **windlass mechanism** — it tensions the plantar
+  fascia, which raises and stiffens the medial arch for propulsion. Newer
+  biomechanics work (high-speed X-ray of running, cadaver loading studies)
+  complicates the classic 1954 "rigid cable" model of this — the fascia
+  behaves more dynamically than that, and the arch was found to be *more*
+  flexible, not stiffer, when the windlass engages — but the core
+  functional link (big toe motion → arch/propulsion behavior) holds up.
+- **"Functional hallux limitus" is the clinically important version of
+  this for an athletic population**: the joint can test as having normal
+  range when checked passively (non-weight-bearing), but becomes
+  pathologically restricted only once real bodyweight and gait speed are
+  on it. This is exactly why this app's `movement_quality` test (a real
+  loaded push-off during the jog/direction-change) is a more reliable place
+  to catch this than the static heel-raise in `foot_ankle` — a structural
+  point now reflected directly in the checklist text.
+- **When the big toe can't do its job, the body visibly compensates** —
+  gait studies on hallux limitus/rigidus patients found reduced step
+  length, increased forefoot supination at push-off, and (per clinical
+  review, not a controlled trial) compensations extending well beyond the
+  foot into the knee, hip, and even lumbar region: externally rotating the
+  leg to roll off the medial foot edge, excessive supination, vertical
+  toe-off, or prolonged double-leg stance. This is a distinct finding from
+  a generic duck-feet/hip-rotation pattern, and the checklist now tells the
+  model to tell the two apart (a foot that already points forward but
+  still rolls off the outside edge specifically at toe-off points at the
+  toe/joint itself, not the hip).
+- **Foot pronation/arch collapse is mechanically coupled further up the
+  chain**: subtalar pronation is linked to tibial internal rotation (the
+  tibia rotates inward as the foot everts under load), and gait studies
+  found pronated feet show more knee internal rotation and more severe
+  dynamic knee valgus — described in one study as affecting "the whole
+  lower limb kinematic chain," not just the local joint. This is the direct
+  evidence that an arch-collapse finding in the `foot_ankle` test and a
+  knee-valgus finding in the `knee_squat` test may be the *same* underlying
+  issue seen at two joints, not two unrelated findings — so the checklist
+  now explicitly tells the model to reason across those two movements
+  rather than scoring them independently. Caveat: this chain is well
+  supported *mechanistically*, but the causal size of the effect in people
+  who go on to get hurt is still not firmly established — stated as a
+  coupling pattern worth naming, not a guaranteed injury predictor.
+- **Intrinsic foot muscle training is measurably real but its performance
+  payoff is thin**: an MRI study found the short-foot exercise and related
+  toe-isolation exercises (toe-spread, first-toe extension, 2nd-5th-toe
+  extension) activate the intrinsic foot muscles substantially (roughly
+  9-35% more than rest, varying by exercise). What's *not* well-established
+  yet is whether that activation reliably translates into better running
+  performance or fewer injuries — one review called the evidence for
+  running improving intrinsic foot muscle strength "limited," and said
+  more research specifically in healthy athletic populations is still
+  needed. This is why the new `big-toe-independence-drill` is framed as
+  "builds a specific motor-control pattern the EMG research links to
+  windlass/arch function," not as a performance or injury-prevention
+  guarantee — the activation evidence is solid, the downstream payoff
+  claim is not yet.
+
+**What this means for the app**: the `foot_ankle` checklist bullet now
+explicitly separates "ankle dorsiflexion" from "big-toe/first-joint
+dorsiflexion specifically" and names the visual compensation pattern
+(weight rolling to the outside edge, external leg rotation) that indicates
+a hallux-specific limitation rather than a general ankle one. The
+`movement_quality` bullet connects a loaded push-off finding back to the
+same underlying issue even if the static heel-raise test looked normal.
+The LIMITATIONS tag-reasoning now distinguishes a whole-leg duck-feet
+pattern (hip-driven, flag `hip_opener`/`strength`) from a toe-specific
+roll-off (flag `ankle_mobility` instead), and explicitly instructs reasoning
+across the foot and knee movements as one chain rather than two independent
+scores. Added `big-toe-independence-drill` (toe-isolation motor control) to
+the pose library alongside the existing `short-foot-arch-activation`,
+`ankle-dorsiflexion-drill`, and `kneeling-plantar-stretch` — pose library
+now at 158.
+
+Sources: [Functional Hallux Limitus (ResearchGate)](https://www.researchgate.net/publication/24433088_Functional_Hallux_Limitus) ·
+[Exploring the association of hallux limitus with baropodometric gait pattern changes](https://pmc.ncbi.nlm.nih.gov/articles/PMC11939645/) ·
+[The extensibility of the plantar fascia influences the windlass mechanism during human running](https://royalsocietypublishing.org/rspb/article/288/1943/20202095/86044/The-extensibility-of-the-plantar-fascia-influences) ·
+[Influence of the windlass mechanism on arch-spring mechanics during dynamic foot arch deformation](https://pmc.ncbi.nlm.nih.gov/articles/PMC6127178/) ·
+[Evaluating the coupling between foot pronation and tibial internal rotation](https://www.researchgate.net/publication/268230633_Evaluating_the_Coupling_Between_Foot_Pronation_and_Tibial_Internal_Rotation_Continuously_Using_Vector_Coding) ·
+[Foot-targeted rehabilitation for pronation-related anterior knee pain](https://pmc.ncbi.nlm.nih.gov/articles/PMC13477494/) ·
+[Effects of Hallux Limitus on plantar foot pressure and foot kinematics during walking](https://www.researchgate.net/publication/6806601_Effects_of_Hallux_Limitus_on_Plantar_Foot_Pressure_and_Foot_Kinematics_During_Walking) ·
+[Intrinsic foot muscle activation during specific exercises — MRI study](https://pmc.ncbi.nlm.nih.gov/articles/PMC5094843/) ·
+[Running performance: foot and ankle intrinsic muscle training](https://www.doctorsofrunning.com/running-performance-foot-and-ankle/)
+
 ## What's still a genuine evidence gap (not yet searched, or searched and thin)
 
 - Foot intrinsic-muscle strength specifically (toe-flexor/short-foot

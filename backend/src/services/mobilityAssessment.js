@@ -92,7 +92,16 @@ be concrete about what you observe, not generic:
   arch collapsing or pronating inward under load (call this out even when mild -- it's a common, correctable
   pattern, not just an extreme case), ankle dorsiflexion range, eversion/inversion control, calf-raise symmetry
   between sides, postural sway or hip drop during single-leg balance (a Trendelenburg-type sign of poor hip/glute
-  control).
+  control). Also look specifically at the big toe (hallux) during the heel raise, not just the ankle: does weight
+  actually load through the base of the big toe as the heel lifts, or does the athlete visibly shift weight to
+  the outside edge of the foot or roll the leg outward to avoid loading it? That compensation is the visual
+  signature of limited big-toe/first-metatarsal joint mobility (clinically "hallux limitus") driving the
+  windlass mechanism that stiffens the arch for push-off -- when the big toe can't do its job, the rest of the
+  foot/leg visibly works around it. This is a distinct, more specific finding than general ankle dorsiflexion and
+  is worth naming separately when seen. Arch collapse/pronation observed here is also mechanically linked up the
+  chain to tibial rotation and knee valgus -- when writing the knee assessment below, actively consider whether
+  pronation or arch collapse seen in this movement could be contributing to any valgus seen in the squat test,
+  rather than treating the two movements as unrelated findings.
 - Knee (bodyweight squats, step-downs): knee valgus (knees caving inward) vs. varus, knee tracking relative to
   the toes, squat depth achieved, trunk lean/forward flexion, heel lift (often indicates limited ankle
   dorsiflexion, not a knee problem itself -- restricted dorsiflexion range is a real, evidence-backed driver of
@@ -116,9 +125,14 @@ be concrete about what you observe, not generic:
   mobility and symmetry side to side, and any hesitation or guarding that suggests discomfort rather than a true
   mobility ceiling.
 - Overall movement/balance (jog, direction change, single-leg finish): push-off mechanics -- whether propulsion
-  loads through the big toe and the middle of the foot versus rolling off the outside edge or the smaller toes;
-  whether the feet track straight ahead during the jog and direction changes or drift into an outward "duck
-  feet" pattern under speed/fatigue, which often shows up more here than in the static foot/ankle test. This is
+  loads through the big toe and the middle of the foot versus rolling off the outside edge or the smaller toes.
+  This loaded, moving push-off is actually the more reliable place to catch a big-toe/windlass limitation than
+  the static heel raise in the foot/ankle test -- a joint can look normal when checked passively but still be
+  restricted once real bodyweight and speed are on it (clinically, "functional" hallux limitus), so weight
+  rolling off the outside edge here, even if the foot/ankle test looked fine, is the same underlying finding and
+  should be named as such, not treated as new/separate. Also note whether the feet track straight ahead during
+  the jog and direction changes or drift into an outward "duck feet" pattern under speed/fatigue, which often
+  shows up more here than in the static foot/ankle test. This is
   the one movement where the test can actually see how the athlete decelerates and changes direction, which is
   where most non-contact injuries (ACL tears especially) actually happen in sport -- so look specifically at:
   knee bend depth in the instant of the direction change (a shallow, stiff-legged deceleration is a real,
@@ -210,7 +224,10 @@ function buildSystem(hasPrevious, athleteContext) {
     + 'rotational range in the hip circles suggests thoracic or hip '
     + 'rotation work, so flag twist; a habitual duck-feet stance, excessive outward foot turnout, or push-off '
     + 'rolling off the outside of the foot instead of the big toe reflects tight hip external rotators and/or '
-    + 'weak hip internal rotators, so flag hip_opener and strength; visible ankle/arch collapse under load '
+    + 'weak hip internal rotators, so flag hip_opener and strength -- but distinguish that whole-leg pattern from '
+    + 'a foot that points forward yet still rolls off the outside edge specifically at push-off, which instead '
+    + 'points to limited big-toe/first-joint mobility itself (restricted windlass function), so flag '
+    + 'ankle_mobility in that case instead; visible ankle/arch collapse under load '
     + 'reflects poor foot and ankle stability, so flag balance and strength; limited forward-fold range where the '
     + 'lower back rounds instead of the hips hinging, or a guarded/limited backward arch, reflects limited spinal '
     + 'mobility and/or poor trunk control, so flag spine_mobility and core; limited or asymmetric trunk rotation '

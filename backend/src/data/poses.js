@@ -1218,6 +1218,20 @@ const LOWER_BODY_LOCOMOTION = [
     relatedPoses: ['ankle-dorsiflexion-drill'], focusTags: ['balance', 'strength'],
   },
   {
+    slug: 'big-toe-independence-drill', name: 'Big Toe Independence Drill', sanskritName: null, category: 'seated', difficulty: 'beginner',
+    styles: ['power'], primaryMuscles: ['ankles'], secondaryMuscles: [],
+    benefits: ['builds the specific motor control -- lifting/pressing the big toe independently of the other four -- '
+      + 'that EMG/MRI research links to activating the intrinsic foot muscles behind windlass/arch function, distinct '
+      + 'from general foot strength or the ankle/calf-focused drills above'],
+    commonMistakes: ['curling the toes under instead of pressing the big toe straight down', 'the whole foot tensing '
+      + 'as one block instead of actually isolating the big toe from the rest'],
+    contraindications: [], equipment: [], defaultDurationSec: 30, breathingCue: 'Breathe normally -- this is about control, not a stretch or a strain.',
+    alignmentCues: ['sit with the foot flat on the floor', 'press the big toe down into the floor while lifting the other four toes up off the floor', 'reverse it: lift the big toe while pressing the other four down, keeping the arch and ankle still'],
+    beginnerModifications: ['use a hand to help lift or press the toes at first, until the muscles find the pattern on their own'],
+    advancedVariations: ['practice the same isolation standing', 'practice it standing with more weight shifted onto that foot'],
+    relatedPoses: ['short-foot-arch-activation', 'kneeling-plantar-stretch'], focusTags: ['strength'],
+  },
+  {
     slug: 'seated-hip-internal-rotation-drill', name: 'Seated Hip Internal Rotation Drill', sanskritName: null, category: 'seated', difficulty: 'intermediate',
     styles: ['power', 'hatha'], primaryMuscles: ['hip rotators', 'glutes'], secondaryMuscles: ['core'],
     benefits: ['builds active internal rotation strength and control -- the piece most often missing behind a habitual duck-feet, toe-out stance'], commonMistakes: ['rotating from the lower back or rocking the pelvis instead of isolating the hip'],
