@@ -509,3 +509,28 @@ bullet above and the relevant `.env.example` / README section.
       frequent duck-feet, and the real Postgres row came back with exactly
       `['hip_opener', 'strength', 'hamstring']`. 114/114 backend tests
       passing; mobile typechecks clean.
+- [x] **Mobility test equipment/attire instructions made explicit** — the
+      product is scoped to clients who only have a yoga mat and themselves
+      (no gym, no equipment), and the "Before you start" box on
+      `MobilityTestScreen` now says so directly, plus three concrete
+      visibility requirements the biomechanics checklist actually depends
+      on: barefoot (no socks or shoes — the foot/ankle checklist asks for
+      toe-spread, big-toe loading, and arch-collapse signs that are
+      invisible through footwear), shorts or pants rolled/cuffed high
+      enough for the knees to be visible (broadened from "shorts or
+      leggings only," which didn't account for joggers that can simply be
+      rolled up), and shirt tucked in for torso alignment. The vision
+      prompt side was the real gap: nothing in
+      `backend/src/services/mobilityAssessment.js` ever told the model the
+      athlete was asked to go barefoot, so a client who shows up in socks
+      had no way of being flagged as a reliability limitation rather than
+      silently scored as if the foot findings were fully visible. Fixed by
+      adding an explicit instruction to the foot/ankle section of
+      `BIOMECHANICS_CHECKLIST`: if footwear is visible in frame, say so and
+      treat the foot/ankle findings as limited rather than scoring them
+      normally. 114/114 backend tests passing; verified live — created a
+      real account, drove the full written-assessment → screening →
+      mobility-test flow in a real Expo web build against a real running
+      backend, and screenshotted the actual rendered "Before you start"
+      box to confirm the new copy displays cleanly with no truncation or
+      console errors.

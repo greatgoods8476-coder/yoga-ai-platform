@@ -93,7 +93,10 @@ const BIOMECHANICS_CHECKLIST = `
 Assess each movement using the specific criteria a strength coach or physical therapist would actually check for --
 be concrete about what you observe, not generic:
 
-- Foot/ankle (rise onto toes, single-leg balance): resting foot position and stance width before the movement
+- Foot/ankle (rise onto toes, single-leg balance): the athlete was asked to go barefoot for this test specifically so the foot/
+  toe findings below are visible -- if socks or shoes are visible in frame, say so explicitly and treat the foot/ankle findings
+  as limited/unreliable rather than scoring them normally, since the toe-spread, big-toe-loading, and arch-collapse signs this
+  checklist asks for can't be seen through footwear. When barefoot, assess: resting foot position and stance width before the movement
   starts -- a habitually wide, outward-turned "duck feet" stance is worth naming specifically, since it more
   often reflects limited hip internal rotation or restricted ankle mobility than a natural foot shape, and a
   narrower, forward-pointing stance is the more mechanically efficient target; the toes' ability to spread/

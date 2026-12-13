@@ -182,8 +182,9 @@ export default function MobilityTestScreen({
       <View style={styles.visibilityBox}>
         <Text style={styles.visibilityLabel}>Before you start</Text>
         <Text style={styles.visibilityText}>
-          Wear shorts or leggings (feet and knees need to be clearly visible) and tuck your shirt in so your torso alignment shows —
-          the assessment can't read what the camera can't see.
+          All you need is a yoga mat and yourself — no other equipment. Go barefoot (no socks or shoes), wear shorts or roll/cuff
+          your pants up so your knees are visible, and tuck your shirt in so your torso alignment shows — the assessment can't
+          read what the camera can't see.
         </Text>
       </View>
 
