@@ -5,6 +5,7 @@ const { assessMobility, MOBILITY_TEST_POSES } = require('../services/mobilityAss
 const { stepLevel, levelInfo, decideLevelChange } = require('../services/levelAssessment');
 const { recordMobilityScores } = require('../services/progressMetrics');
 const { SCREENING_QUESTIONS } = require('../data/preMobilityScreening');
+const { deriveProfileUpdatesFromScreening } = require('../services/screeningToProfile');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -57,6 +58,25 @@ router.post('/screening', async (req, res) => {
     'INSERT INTO pre_mobility_screenings (user_id, answers) VALUES ($1, $2) RETURNING id, answers, created_at',
     [req.userId, JSON.stringify(answers)]
   );
+
+  // Applied directly to user_profiles here, not only passed into the mobility test's prompt --
+  // see screeningToProfile.js for why this can't wait on the vision-LLM assessment succeeding.
+  const { jointPainUpdates, mobilityFlagsToAdd } = deriveProfileUpdatesFromScreening(answers);
+  if (Object.keys(jointPainUpdates).length > 0 || mobilityFlagsToAdd.length > 0) {
+    const { rows: profileRows } = await pool.query(
+      'SELECT joint_pain, mobility_flags FROM user_profiles WHERE user_id = $1',
+      [req.userId]
+    );
+    if (profileRows[0]) {
+      const mergedJointPain = { ...(profileRows[0].joint_pain || {}), ...jointPainUpdates };
+      const mergedFlags = [...new Set([...(profileRows[0].mobility_flags || []), ...mobilityFlagsToAdd])];
+      await pool.query(
+        'UPDATE user_profiles SET joint_pain = $1, mobility_flags = $2, updated_at = now() WHERE user_id = $3',
+        [JSON.stringify(mergedJointPain), mergedFlags, req.userId]
+      );
+    }
+  }
+
   res.status(201).json({ screening: rows[0] });
 });
 

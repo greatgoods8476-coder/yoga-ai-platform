@@ -30,7 +30,12 @@ documents them for a deployed environment).
 `ANTHROPIC_API_KEY` (optional) enables real LLM-generated meditation scripts
 via `backend/src/services/llmClient.js` — everything works without it, this
 just adds session-to-session script variety on top of the built-in templates
-once set. No code changes needed, just set the env var.
+once set. No code changes needed, just set the env var. `llmClient` defaults
+to Claude's flagship model (override with `ANTHROPIC_MODEL`), not a cheaper
+mid-tier one — every call through it is either a safety-relevant judgment
+call (the mobility test's injury-risk reasoning) or coaching output an
+athlete/coach actually reads and acts on, which is worth the higher per-call
+cost, stated as a real tradeoff rather than hidden.
 
 The same key also unlocks **open-ended onboarding**: instead of tapping
 multiple-choice options, users type a free-text answer and
@@ -212,14 +217,41 @@ same spirit as existing joint-pain reporting only listing nonzero entries.
 One genuinely new piece of ground covered: current foot/ankle pain is now
 tracked for the first time (`current_pain.feet_ankles`), a real gap given
 this project's foot-focused scope — the original onboarding's `joint_pain`
-only ever covered back/neck/hip/knee.
+only ever covered back/neck/hip/knee (`routineGenerator.JOINT_PAIN_TAGS` was
+missing `'ankle'` even though poses already use it as a contraindication —
+fixed alongside this, since it made the gap concrete).
 
-**Scope of what shipped**: backend is complete and tested (12 new tests:
-question-set integrity, the three new routes, and that screening answers
-correctly do/don't reach the assessment prompt). **Mobile UI for taking this
-screening has not been built in this pass** — stated plainly rather than
-left implicit. `AssessmentStartScreen`/the monthly-exam flow still need a
-screen wired to these three endpoints before an athlete can actually take
+**The relationship to the monthly plan is direct, not only mediated through
+the mobility test's narrative** (`backend/src/services/
+screeningToProfile.js`): a reported pain level or functional-instability flag
+is written straight onto `user_profiles.joint_pain`/`mobility_flags` the
+moment the screening is submitted, immediately affecting
+`routineGenerator.isSafeForProfile`/`scorePose` for every routine generated
+after that — on purpose, since the vision-LLM path only reaches the plan if
+that call actually succeeds (no `ANTHROPIC_API_KEY`, a down API, a rate
+limit), and safety-relevant self-report shouldn't wait on that. Once a real
+mobility test does run, its own `mobility_flags` write simply supersedes
+this — a same-day fallback for the common case, not a competing source of
+truth. Proven two ways, not just asserted: an automated test
+(`tests/screeningToProfile.test.js`) submits a real screening through the
+test-harness server, re-reads the real Postgres row, and confirms
+`isSafeForProfile`/`generateRoutine` actually flip from allowing to excluding
+a real ankle-contraindicated pose (`deceleration-stick-landing-drill`) —
+and the same chain was independently re-run live against a standalone
+`node src/server.js` process with real HTTP calls (signup → full onboarding
+→ a real generated plan → a real screening submission reporting ankle pain
+→ a second real plan generation), with the resulting `user_profiles` row
+queried directly from Postgres afterward to confirm `joint_pain.ankle` and
+`mobility_flags` actually changed, not inferred from indirect behavior.
+
+**Scope of what shipped**: backend is complete and tested (12 screening
+tests + 3 profile-relationship tests: question-set integrity, the three
+routes, that screening answers correctly do/don't reach the assessment
+prompt, and that they correctly do/don't reach the monthly plan).
+**Mobile UI for taking this screening has not been built in this pass** —
+stated plainly rather than left implicit. `AssessmentStartScreen`/the
+monthly-exam flow still need a screen wired to these three endpoints before
+an athlete can actually take
 it end to end.
 
 ### AI mobility test

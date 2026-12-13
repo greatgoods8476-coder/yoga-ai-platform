@@ -9,7 +9,14 @@ try {
   Anthropic = null;
 }
 
-const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5';
+// Defaults to the flagship model, not a cheaper mid-tier one: every call through this client is
+// either a safety-relevant judgment call (the mobility test's injury-risk reasoning) or a
+// coaching-quality narrative an athlete/coach will actually read and act on, so output quality
+// matters more than per-call cost here. Real tradeoff, stated plainly: the flagship model costs
+// more per token than a mid-tier one -- override with ANTHROPIC_MODEL if that cost becomes a
+// real constraint, but don't quietly downgrade this default to save cost without that being an
+// explicit decision, given this is headed toward real production use.
+const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-5-5';
 
 let client = null;
 function getClient() {

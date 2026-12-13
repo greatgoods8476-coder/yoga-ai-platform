@@ -365,3 +365,32 @@ bullet above and the relevant `.env.example` / README section.
       screen in the Expo app that calls these three endpoints yet; an
       athlete cannot actually take this screening through the app until
       `AssessmentStartScreen`/the monthly-exam flow are wired to it.
+- [x] **Written screening wired directly into the monthly plan**, not only
+      into the mobility test's narrative (`backend/src/services/
+      screeningToProfile.js`) — a reported pain level or instability flag
+      writes straight onto `user_profiles.joint_pain`/`mobility_flags` the
+      moment a screening is submitted, so it affects pose selection
+      immediately rather than waiting on the vision-LLM call to succeed
+      (which it never does in this sandbox, and won't in any environment
+      with no/rate-limited/down API key). Surfaced and fixed a real,
+      previously-silent gap in the process: `routineGenerator.JOINT_PAIN_TAGS`
+      never included `'ankle'`, even though poses already use `'ankle'` as a
+      contraindication tag — meaning a reported ankle issue could never
+      exclude anything, for anyone, until now. Proven two ways: an
+      automated test (`tests/screeningToProfile.test.js`) submits a real
+      screening through the test-harness server and confirms
+      `isSafeForProfile`/`generateRoutine` actually flip from allowing to
+      excluding a real ankle-contraindicated pose; the same chain was
+      independently re-run live against a standalone server process with
+      real HTTP calls end to end (signup → onboarding → a real plan → a
+      real screening → a second real plan), with the resulting
+      `user_profiles` row queried directly from Postgres afterward to
+      confirm the actual persisted values, not inferred behavior. 98/98
+      backend tests passing; mobile typechecks clean (no mobile changes).
+- [x] `llmClient`'s default model bumped to the flagship model (Opus),
+      not a cheaper mid-tier one, now that this is headed toward a real
+      sale (a school's athletic program, targeted for spring semester) —
+      every call through it is either a safety-relevant judgment call or
+      coaching output someone will actually act on. Still overridable via
+      `ANTHROPIC_MODEL`; the cost tradeoff is stated in code and in
+      README, not hidden.

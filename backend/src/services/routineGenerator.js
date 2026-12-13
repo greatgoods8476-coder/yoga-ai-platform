@@ -25,7 +25,10 @@ function tagMatches(pose, tags) {
   return tags.some((t) => t === pose.category || (pose.focus_tags || []).includes(t));
 }
 
-const JOINT_PAIN_TAGS = ['back', 'neck', 'hip', 'knee'];
+// 'ankle' was missing here even though poses already use 'ankle' as a contraindication tag --
+// joint_pain.ankle could never actually exclude anything until a writer populated it (the
+// pre-mobility screening is the first one that does, via screeningToProfile.js).
+const JOINT_PAIN_TAGS = ['back', 'neck', 'hip', 'knee', 'ankle'];
 const JOINT_PAIN_SEVERITY_THRESHOLD = 3;
 
 // Deterministic 0..1 pseudo-random value so the same user gets a stable-but-
