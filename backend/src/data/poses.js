@@ -1269,6 +1269,41 @@ const LOWER_BODY_LOCOMOTION = [
     beginnerModifications: ['move only the legs at first, keeping the arms still, until the trunk control feels solid'], advancedVariations: ['add a light weight in the reaching hand, or slow the tempo further'],
     relatedPoses: ['pelvic-tilt-control-drill', 'boat-pose'], focusTags: ['core'],
   },
+  {
+    slug: 'nordic-hamstring-curl', name: 'Nordic Hamstring Curl', sanskritName: null, category: 'tabletop', difficulty: 'advanced',
+    styles: ['power'], primaryMuscles: ['hamstrings'], secondaryMuscles: ['glutes'],
+    benefits: ['eccentric hamstring strength -- the single most evidence-backed modifiable factor in hamstring strain '
+      + 'prevention, with meta-analyses showing programs that include it roughly halve strain rates'],
+    commonMistakes: ['bending at the hips instead of staying in one straight line from knee to head', 'letting the fall '
+      + 'speed up instead of resisting it the whole way down', 'catching with the arms immediately instead of resisting '
+      + 'as long as the hamstrings allow first'],
+    contraindications: ['hamstring', 'knee', 'back'], equipment: ['partner or anchored ankles'], defaultDurationSec: 30,
+    breathingCue: 'Exhale as you resist the fall forward, inhale as you reset at the top.',
+    alignmentCues: ['kneel with the ankles firmly anchored (a partner\'s hands or a sturdy fixed object)', 'keep the hips '
+      + 'extended and the body in one straight line from knee to head the whole time', 'lean forward slowly from the '
+      + 'knees only, letting the hamstrings resist the fall for as long as possible before catching with the hands'],
+    beginnerModifications: ['catch and push back up sooner -- even a short controlled range builds the same eccentric '
+      + 'pattern', 'start from a wall-supported version with much less range'],
+    advancedVariations: ['slow the descent further', 'add a brief isometric hold partway down before continuing'],
+    relatedPoses: ['dead-bug-core-drill'], focusTags: ['strength'],
+  },
+  {
+    slug: 'deceleration-stick-landing-drill', name: 'Deceleration Stick-Landing Drill', sanskritName: null, category: 'standing', difficulty: 'intermediate',
+    styles: ['power'], primaryMuscles: ['quadriceps', 'glutes'], secondaryMuscles: ['core'],
+    benefits: ['rehearses the exact landing pattern -- deep knee bend, knees tracking over the toes, a quiet controlled '
+      + 'stick -- that the injury-prevention literature associates with lower non-contact knee loading, versus landing '
+      + 'stiff-legged and with the knees caving inward'],
+    commonMistakes: ['landing with the knees caving inward', 'landing stiff-legged with a shallow knee bend', 'landing '
+      + 'loud or off-balance instead of sticking it quietly'],
+    contraindications: ['knee', 'ankle'], equipment: [], defaultDurationSec: 30,
+    breathingCue: 'Exhale on the landing as you absorb it and stick it.',
+    alignmentCues: ['start standing, step or hop forward and land on both feet', 'absorb the landing with a deep, quiet '
+      + 'knee bend, knees tracking straight over the toes rather than caving in', 'stick the landing and hold it for a '
+      + 'full second before resetting'],
+    beginnerModifications: ['start from a small step-down instead of a hop, focusing only on the landing position'],
+    advancedVariations: ['progress to landing on one leg', 'add a quick change of direction right after sticking the landing'],
+    relatedPoses: ['wall-squat-knee-tracking-drill'], focusTags: ['strength', 'balance'],
+  },
 ];
 
 const RESTORATIVE = [

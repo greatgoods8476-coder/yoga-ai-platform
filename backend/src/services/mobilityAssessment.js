@@ -118,9 +118,19 @@ be concrete about what you observe, not generic:
 - Overall movement/balance (jog, direction change, single-leg finish): push-off mechanics -- whether propulsion
   loads through the big toe and the middle of the foot versus rolling off the outside edge or the smaller toes;
   whether the feet track straight ahead during the jog and direction changes or drift into an outward "duck
-  feet" pattern under speed/fatigue, which often shows up more here than in the static foot/ankle test;
-  deceleration control, coordination through the direction change, dynamic balance and core stability, general
-  movement confidence, and how any sport-specific movement shown reflects the demands of their sport.
+  feet" pattern under speed/fatigue, which often shows up more here than in the static foot/ankle test. This is
+  the one movement where the test can actually see how the athlete decelerates and changes direction, which is
+  where most non-contact injuries (ACL tears especially) actually happen in sport -- so look specifically at:
+  knee bend depth in the instant of the direction change (a shallow, stiff-legged deceleration is a real,
+  evidence-backed risk marker, distinct from squat depth in the knee test above, since this is under speed);
+  whether the knee caves inward (dynamic valgus) during the cut itself, which matters more here than a valgus-
+  free static squat would suggest, since this is the loaded, sport-like moment that actually predicts injury;
+  whether the plant foot contacts flat/heel-first versus through the front/middle of the foot (a flatter plant is
+  associated with worse hip/knee rotation control); and trunk control through the cut -- excessive sideways
+  (lateral) trunk lean suggests poor core control and tracks with higher knee loading, which is different from
+  forward trunk lean, which isn't necessarily a fault on its own. Also note general deceleration control,
+  coordination through the direction change, dynamic balance, general movement confidence, and how any
+  sport-specific movement shown reflects the demands of their sport.
 `;
 
 // Turns the athlete's written-assessment answers into instructions that
@@ -187,7 +197,12 @@ function buildSystem(hasPrevious, athleteContext) {
     + 'abductors/external rotators, so flag strength and balance (not just hip_opener); heel lift during the '
     + 'squat/step-down, or visibly restricted range on the ankle dorsiflexion check itself, reflects a tight '
     + 'calf/limited ankle range -- a real, evidence-backed contributor to knee valgus and harder landings, not '
-    + 'just a flexibility nice-to-have -- so flag ankle_mobility; a *pronounced* or '
+    + 'just a flexibility nice-to-have -- so flag ankle_mobility; a shallow, stiff-legged deceleration or a knee '
+    + 'caving inward during the direction change (not the static squat) is one of the most evidence-backed '
+    + 'non-contact injury risk markers there is, so flag strength and balance; landing or planting flat-footed '
+    + 'instead of through the front/middle of the foot during the direction change suggests the same underlying '
+    + 'ankle/calf reactivity issue, so flag ankle_mobility and strength; excessive sideways trunk lean during the '
+    + 'direction change reflects poor core control under load, so flag core and balance; a *pronounced* or '
     + 'asymmetric anterior pelvic tilt (not a normal, mild one -- most people have some degree of that) paired '
     + 'with limited lunge depth or guarding suggests tight hip flexors and an underused core/glutes are actually '
     + 'limiting this athlete, so flag hip_opener and core; a flattened, tucked-under posterior pelvic tilt '

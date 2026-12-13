@@ -245,6 +245,24 @@ bullet above and the relevant `.env.example` / README section.
       dorsiflexion drills, foot tripod/arch activation, hip internal
       rotation, narrow-stance and knee-tracking alignment drills, and the
       two pelvic-tilt/core-control drills above.
+- [x] Non-contact injury prevention research pass (deceleration/cutting,
+      jump-landing, hamstring eccentric strength, FIFA 11+/neuromuscular
+      training evidence) — see `docs/INJURY_PREVENTION_RESEARCH.md` for the
+      full findings and sources. Concretely: the `movement_quality`
+      biomechanics checklist and LIMITATIONS tag-reasoning now check
+      knee-bend depth and dynamic valgus *during the direction change*
+      specifically (distinct from the static squat test), plant-foot strike
+      pattern, and lateral (not forward) trunk lean during the cut — these
+      are the actual evidence-backed non-contact ACL risk markers, not
+      generic "watch their balance" language. Added two new strength drills
+      the pose library had no equivalent of: `nordic-hamstring-curl`
+      (eccentric hamstring strength — the one clearly evidence-backed lever
+      for hamstring-strain prevention) and `deceleration-stick-landing-drill`
+      (rehearses the deep-knee-bend, knee-aligned, quiet landing pattern the
+      literature associates with lower injury risk). Pose library now at
+      157. Deliberately did *not* add sprint-mechanics-based assessment
+      criteria — the hamstring-injury/sprint-mechanics link is explicitly
+      unsettled in the literature itself, not just under-researched here.
 - [ ] Seat/roster-based billing for programs — deferred pending a pricing
       model decision (seat-based vs. flat program license)
 - [x] Researched ankle dorsiflexion specifically (foot intrinsic-muscle
