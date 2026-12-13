@@ -210,5 +210,44 @@ bullet above and the relevant `.env.example` / README section.
       generated, and the coach dashboard surfaces the athlete's latest
       trend + assessment (`GET /orgs/:id/athletes/:userId` →
       `latestMobilityTest`).
+- [x] Scope narrowed to feet/knee/hip-pelvis/low-back for football,
+      basketball, and track athletes (per direct product decision) —
+      shoulder mobility removed from the mobility test entirely (now 5
+      movements, not 6) rather than kept as a lower-priority add-on, since
+      it's outside this focus.
+- [x] Anterior/posterior pelvic tilt assessment, calibrated against real
+      research rather than assumption — a WebSearch pass on pelvic tilt/hip
+      flexor/low-back-pain literature found that a mild anterior tilt is
+      extremely common and usually symptom-free (present in a large
+      majority of people), and that the popular "tight hip flexors → weak
+      glutes → low back pain" causal chain is widely believed in practice
+      but thinly evidenced. `BIOMECHANICS_CHECKLIST`'s hip and
+      `trunk_lowback` bullets and the LIMITATIONS tag-reasoning were written
+      first, then rewritten after that finding so the model is explicitly
+      told not to flag a normal, mild tilt as a problem — only a
+      *pronounced* or *asymmetric* tilt, or one paired with another sign
+      (guarding, pain, limited lunge depth), gets flagged. Two new
+      correction poses added for when it is flagged: `pelvic-tilt-control-
+      drill` (supine posterior-tilt activation to find neutral) and
+      `dead-bug-core-drill` (anti-extension core control under limb
+      movement).
+- [x] Fixed a real, previously-undiscovered bug in
+      `sorenessParser.js`'s `SORENESS_AREAS`: it used no-space compound
+      names (`hipflexors`, `innerthighs`, etc.) that never matched any pose
+      in the library, which actually uses spaced names (`'hip flexors'`,
+      `'inner thighs'`, etc.). This meant soreness reports on any
+      compound-word area could never bias pose selection via
+      `routineGenerator.scorePose`'s `isSore` check, while single-word
+      areas worked fine. Rewrote `SORENESS_AREAS` to the real vocabulary and
+      verified every entry now has at least one matching pose.
+- [x] Pose library grown 137 → 155, focused on the narrowed scope: hip
+      flexor/adductor/IT-band/quad length work, calf/soleus/ankle
+      dorsiflexion drills, foot tripod/arch activation, hip internal
+      rotation, narrow-stance and knee-tracking alignment drills, and the
+      two pelvic-tilt/core-control drills above.
 - [ ] Seat/roster-based billing for programs — deferred pending a pricing
       model decision (seat-based vs. flat program license)
+- [ ] Remaining research gaps from the explicit research mandate: foot/
+      ankle strength-and-injury literature specifically, and established
+      "good vs. bad posture" comparison standards — not yet searched as of
+      this entry; queued as the next research pass.

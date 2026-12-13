@@ -188,20 +188,38 @@ vocabulary. This is a genuine visual impression from real frames of a real
 recording, not a numeric range-of-motion measurement; that would need a
 dedicated pose-estimation pipeline (see ROADMAP Phase 3).
 
-The assessment is grounded in real biomechanics, not generic encouragement:
-the vision system prompt (`BIOMECHANICS_CHECKLIST`) tells the model exactly
-what a strength coach or PT checks per movement — knee valgus vs. varus,
-ankle dorsiflexion via heel lift, scapular winging, hip flexor tightness via
-lunge depth/lumbar compensation, hip drop during single-leg balance
-(a Trendelenburg sign), resting stance width/foot turnout ("duck feet"),
-foot tripod and toe-spread control, push-off loading through the big toe
-vs. rolling off the outside edge, and lumbar flexion/extension range from a
-dedicated 6th movement (`trunk_lowback`) — and requires reasoning from the
-observed compensation to the training focus that corrects it (knee valgus →
-flag strength + balance, not just "knee"). The test screen also asks the
-athlete to wear shorts/leggings and tuck their shirt in before recording,
-since the assessment can't read what the camera can't see. It also isn't a
-standalone test: the
+The test now has five recorded movements, not six — shoulder mobility was
+deliberately removed rather than kept as a lower-priority add-on, to keep the
+test focused on the project's actual scope: feet, knees, hips/pelvis, and
+low back for football/basketball/track athletes. The assessment is grounded
+in real biomechanics, not generic encouragement: the vision system prompt
+(`BIOMECHANICS_CHECKLIST`) tells the model exactly what a strength coach or
+PT checks per movement — knee valgus vs. varus, ankle dorsiflexion via heel
+lift, hip flexor tightness via lunge depth/lumbar compensation, hip drop
+during single-leg balance (a Trendelenburg sign), resting stance
+width/foot turnout ("duck feet"), foot tripod and toe-spread control,
+push-off loading through the big toe vs. rolling off the outside edge, and
+lumbar flexion/extension range plus resting pelvic position from a dedicated
+5th movement (`trunk_lowback`) — and requires reasoning from the observed
+compensation to the training focus that corrects it (knee valgus → flag
+strength + balance, not just "knee").
+
+Anterior/posterior pelvic tilt is assessed deliberately conservatively.
+Research pulled for this (not assumed) shows a mild anterior pelvic tilt is
+extremely common and usually symptom-free — present in a large majority of
+people — and that the popular "tight hip flexors → weak glutes → low back
+pain" causal chain is widely believed in practice but thinly supported by
+actual evidence. So the checklist and tag-reasoning explicitly tell the
+model not to flag a normal, mild tilt as a problem on its own; only a
+*pronounced* or *asymmetric* tilt, or one paired with another sign
+(guarding, reported pain, notably limited lunge depth), gets flagged as a
+real limitation (`hip_opener`/`core`). Two new correction poses
+(`pelvic-tilt-control-drill`, `dead-bug-core-drill`) exist for when it is
+flagged.
+
+The test screen also asks the athlete to wear shorts/leggings and tuck their
+shirt in before recording, since the assessment can't read what the camera
+can't see. It also isn't a standalone test: the
 route pulls the athlete's sport, position, season phase, primary training
 goal, injury history, and joint pain straight from `user_profiles`
 (populated by the written onboarding assessment) and passes it in as

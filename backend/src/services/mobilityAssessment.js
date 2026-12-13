@@ -8,18 +8,19 @@
 // clinical measurement.
 const { generateVisionText, isAvailable } = require('./llmClient');
 
-// Six recorded movements covering foot/ankle, knee, hip, shoulder, overall
-// movement quality/balance, and trunk/low back -- grouped from a longer
-// list of individual test points so an athlete records 6 short clips, not
-// 12+.
+// Five recorded movements covering foot/ankle, knee, hip (including pelvic
+// tilt), overall movement quality/balance, and trunk/low back -- the
+// project's focus is specifically lower body + pelvis/low back for
+// football, basketball, and track athletes, so shoulder mobility was
+// deliberately removed rather than kept as a lower-priority add-on.
 //
 // cameraSetup matters as much as the movement itself: BIOMECHANICS_CHECKLIST
 // below asks the model for specific findings (knee valgus, hip drop,
-// scapular winging) that are only visible from the right plane. A front
+// anterior pelvic tilt) that are only visible from the right plane. A front
 // (frontal-plane) view catches side-to-side asymmetry -- valgus/varus, hip
-// drop, shoulder symmetry -- while a side (sagittal-plane) view catches
-// depth/compensation front-on framing hides -- squat depth, trunk lean, hip
-// flexor length, lumbar arch. Getting the wrong angle for a given movement
+// drop -- while a side (sagittal-plane) view catches depth/compensation
+// front-on framing hides -- squat depth, trunk lean, hip flexor length,
+// lumbar arch, pelvic tilt. Getting the wrong angle for a given movement
 // means the frames simply don't contain the thing being assessed, no matter
 // how good the model is.
 const MOBILITY_TEST_POSES = [
@@ -42,12 +43,6 @@ const MOBILITY_TEST_POSES = [
       + 'A side view is what shows lunge depth and any lower-back arch compensating for tight hip flexors; a front view hides both.',
   },
   {
-    key: 'shoulder_mobility', label: 'Shoulder Mobility & Strength',
-    instructions: 'Raise both arms in a full circle overhead 3 times, then hold your arms straight out to the sides for a few seconds.',
-    cameraSetup: 'Front-facing, framed from the waist up. Prop the phone about 5-6 ft away at chest height -- '
-      + 'centered and level so left/right overhead reach and any shoulder-shrug compensation are actually comparable.',
-  },
-  {
     key: 'movement_quality', label: 'Overall Movement & Balance',
     instructions: 'Jog in place for a few seconds, change direction quickly a couple of times, then finish with a brief single-leg balance. Feel free to include a movement common in your sport.',
     cameraSetup: 'Front-facing, but back up further this time (10+ ft, or use a bigger space) -- you\'ll be moving side to side, '
@@ -55,11 +50,11 @@ const MOBILITY_TEST_POSES = [
   },
   {
     key: 'trunk_lowback', label: 'Trunk & Low Back Mobility',
-    instructions: 'Reach down toward your toes, stand back up and gently arch backward a little, then rotate your torso side to side a few times with your hands on your hips.',
+    instructions: 'Stand naturally for a moment, then reach down toward your toes, stand back up and gently arch backward a little, then rotate your torso side to side a few times with your hands on your hips.',
     cameraSetup: 'From the SIDE (turn your whole body 90°), full body in frame, about 6-8 ft away at hip height -- this angle shows '
-      + 'forward-fold depth (hips hinging vs. the lower back doing most of the rounding) and backward-arch range, the two things a '
-      + 'front view would hide. The side-to-side rotation will still read as general trunk mobility from this angle even though the '
-      + 'exact rotational range is clearer from the front.',
+      + 'resting pelvic position, forward-fold depth (hips hinging vs. the lower back doing most of the rounding), and backward-arch '
+      + 'range, all things a front view would hide. The side-to-side rotation will still read as general trunk mobility from this '
+      + 'angle even though the exact rotational range is clearer from the front.',
   },
 ];
 
@@ -102,13 +97,19 @@ be concrete about what you observe, not generic:
   dorsiflexion, not a knee problem itself), left/right symmetry on the step-down, control on the eccentric
   (lowering) phase.
 - Hip (hip circles, deep lunge): apparent hip flexor length/tightness (limited lunge depth or excessive lumbar
-  arch to compensate), rotational range in the circles, pelvic control (tilting/hiking), side-to-side asymmetry.
-- Shoulder (overhead arm circles, side-arm hold): scapular control (winging or excessive shrug to compensate),
-  overhead reach symmetry, thoracic spine contribution to overhead range vs. pure shoulder motion, fatigue/shake
-  during the static hold (endurance, not just range).
-- Trunk & low back (toe touch, backward arch, side-to-side rotation): lumbar flexion range during the forward
-  reach -- whether the hips are doing most of the hinging or the lower back is doing most of the rounding --
-  extension control on the backward arch (smooth and controlled vs. sudden or guarded), apparent rotational
+  arch to compensate), rotational range in the circles, anterior vs. posterior pelvic tilt under load. Note: a
+  mild anterior pelvic tilt is extremely common and usually symptom-free -- most people show some degree of it,
+  so don't treat a normal, mild tilt as a problem on its own. What's actually worth naming is a *pronounced* or
+  *asymmetric* tilt, or one paired with another sign (guarding, reported pain, notably limited lunge depth) --
+  that combination is what suggests tight hip flexors and an underused core/glutes are actually limiting this
+  athlete's movement, not just normal anatomy. A flattened, tucked-under posterior tilt is less common but still
+  worth naming if seen. Also note pelvic hiking/dropping and side-to-side asymmetry.
+- Trunk & low back (resting stance, toe touch, backward arch, side-to-side rotation): resting pelvic position
+  before the movement starts -- describe what you see (a forward-tipped pelvis with an arched lower back, or a
+  flattened/tucked pelvis) without assuming it's a problem by itself, per the note above; lumbar flexion range
+  during the forward reach -- whether the hips are doing most of the hinging or the lower back is doing most of
+  the rounding -- extension control on the backward arch (smooth and controlled vs. sudden or guarded, and
+  whether it's coming from the whole spine or concentrated at one point in the low back), apparent rotational
   mobility and symmetry side to side, and any hesitation or guarding that suggests discomfort rather than a true
   mobility ceiling.
 - Overall movement/balance (jog, direction change, single-leg finish): push-off mechanics -- whether propulsion
@@ -162,10 +163,10 @@ function buildSystem(hasPrevious, athleteContext) {
     + buildAthleteContextBlock(athleteContext) + '\n'
     + BIOMECHANICS_CHECKLIST + '\n'
     + 'Respond in this exact structure:\n'
-    + '1. A short assessment (4-6 sentences) covering foot/ankle, knee, hip, shoulder, and overall movement '
-    + 'quality/balance as relevant to what you can see, naming specific compensation patterns where you spot '
-    + 'them (e.g. "knee valgus on the left step-down," "limited ankle dorsiflexion evident from early heel '
-    + 'lift," "scapular winging during the overhead hold").\n';
+    + '1. A short assessment (4-6 sentences) covering foot/ankle, knee, hip/pelvic alignment, trunk/low back, and '
+    + 'overall movement quality/balance as relevant to what you can see, naming specific compensation patterns '
+    + 'where you spot them (e.g. "knee valgus on the left step-down," "limited ankle dorsiflexion evident from '
+    + 'early heel lift," "anterior pelvic tilt visible in the resting stance before the forward reach").\n';
 
   if (hasPrevious) {
     system += '2. A line starting exactly "PROGRESS:" with 1-3 sentences comparing this test to the athlete\'s '
@@ -180,17 +181,19 @@ function buildSystem(hasPrevious, athleteContext) {
     + 'For each tag, choose it because it is the training focus that would actually address the underlying '
     + 'weakness behind what you observed -- reason from cause to correction, not just from body part to '
     + 'matching-sounding tag. Examples: knee valgus or a hip drop during single-leg balance reflects weak hip '
-    + 'abductors/external rotators, so flag strength and balance (not just hip_opener); scapular winging or an '
-    + 'inability to hold the overhead position reflects poor scapular/shoulder stability, so flag arm_balance '
-    + 'alongside shoulder_opener; excessive lumbar arch or forward trunk lean reflects poor core/trunk control, '
-    + 'so flag core and posture; limited rotational range in the hip circles suggests thoracic or hip rotation '
-    + 'work, so flag twist; a habitual duck-feet stance, excessive outward foot turnout, or push-off rolling off '
-    + 'the outside of the foot instead of the big toe reflects tight hip external rotators and/or weak hip '
-    + 'internal rotators, so flag hip_opener and strength; visible ankle/arch collapse under load reflects poor '
-    + 'foot and ankle stability, so flag balance and strength; limited forward-fold range where the lower back '
-    + 'rounds instead of the hips hinging, or a guarded/limited backward arch, reflects limited spinal mobility '
-    + 'and/or poor trunk control, so flag spine_mobility and core; limited or asymmetric trunk rotation suggests '
-    + 'thoracic/trunk rotation work, so flag twist. Only include a '
+    + 'abductors/external rotators, so flag strength and balance (not just hip_opener); a *pronounced* or '
+    + 'asymmetric anterior pelvic tilt (not a normal, mild one -- most people have some degree of that) paired '
+    + 'with limited lunge depth or guarding suggests tight hip flexors and an underused core/glutes are actually '
+    + 'limiting this athlete, so flag hip_opener and core; a flattened, tucked-under posterior pelvic tilt '
+    + 'suggests tight hamstrings/glutes and underused hip flexors, so flag hamstring and hip_opener; limited '
+    + 'rotational range in the hip circles suggests thoracic or hip '
+    + 'rotation work, so flag twist; a habitual duck-feet stance, excessive outward foot turnout, or push-off '
+    + 'rolling off the outside of the foot instead of the big toe reflects tight hip external rotators and/or '
+    + 'weak hip internal rotators, so flag hip_opener and strength; visible ankle/arch collapse under load '
+    + 'reflects poor foot and ankle stability, so flag balance and strength; limited forward-fold range where the '
+    + 'lower back rounds instead of the hips hinging, or a guarded/limited backward arch, reflects limited spinal '
+    + 'mobility and/or poor trunk control, so flag spine_mobility and core; limited or asymmetric trunk rotation '
+    + 'suggests thoracic/trunk rotation work, so flag twist. Only include a '
     + 'tag when you actually saw the underlying issue -- omit anything you '
     + 'didn\'t observe. If nothing stands out, write "LIMITATIONS: none".\n'
     + `${hasPrevious ? '5' : '3'}. A line starting exactly "POTENTIAL:" with 1-2 sentences describing realistic room `

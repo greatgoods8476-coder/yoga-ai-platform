@@ -1246,6 +1246,29 @@ const LOWER_BODY_LOCOMOTION = [
     beginnerModifications: ['use a lighter, shallower squat depth while learning the tracking cue'], advancedVariations: ['add a light resistance band just above the knees, pressing outward against it throughout the squat'],
     relatedPoses: ['chair-pose'], focusTags: ['strength', 'balance'],
   },
+  {
+    slug: 'pelvic-tilt-control-drill', name: 'Pelvic Tilt Control Drill', sanskritName: null, category: 'supine', difficulty: 'beginner',
+    styles: ['power', 'hatha'], primaryMuscles: ['core', 'glutes'], secondaryMuscles: ['lower back'],
+    benefits: ['builds basic active control over anterior/posterior pelvic tilt -- a mild anterior tilt is normal and usually '
+      + 'symptom-free, but this drill gives an athlete a reference point for where neutral actually is and the ability to find '
+      + 'it on command, which is the foundation other core and hip work builds on'],
+    commonMistakes: ['using the legs or feet to push the tilt instead of the deep abdominals and glutes', 'holding the breath while tilting'],
+    contraindications: ['back'], equipment: [], defaultDurationSec: 30, breathingCue: 'Exhale as you flatten the low back into the floor, inhale as you release toward neutral.',
+    alignmentCues: ['lie on the back, knees bent, feet flat', 'gently flatten the lower back into the floor by tilting the pelvis back (posterior tilt), using the deep abs and glutes, not the legs', 'release slowly back toward a neutral low back rather than over-arching'],
+    beginnerModifications: ['place a hand under the low back to feel the amount of pressure change'], advancedVariations: ['practice finding the same neutral position standing, then in a half-kneeling lunge'],
+    relatedPoses: ['dead-bug-core-drill'], focusTags: ['core'],
+  },
+  {
+    slug: 'dead-bug-core-drill', name: 'Dead Bug Core Stability Drill', sanskritName: null, category: 'supine', difficulty: 'beginner',
+    styles: ['power'], primaryMuscles: ['core'], secondaryMuscles: ['hip flexors'],
+    benefits: ['trains the core to resist the lower back arching and the pelvis tilting forward while the limbs move -- directly '
+      + 'builds the trunk control that a pronounced, uncontrolled anterior pelvic tilt under load is usually missing'],
+    commonMistakes: ['letting the lower back arch off the floor as the arm/leg extend', 'moving too fast to actually control the trunk'],
+    contraindications: ['back'], equipment: [], defaultDurationSec: 30, breathingCue: 'Exhale as the arm and leg extend away, inhale as they return.',
+    alignmentCues: ['lie on the back, arms reaching straight up, knees bent to a right angle over the hips', 'press the low back flat into the floor and keep it there the whole time', 'slowly lower one arm and the opposite leg toward the floor, only as far as the low back can stay flat, then return and switch sides'],
+    beginnerModifications: ['move only the legs at first, keeping the arms still, until the trunk control feels solid'], advancedVariations: ['add a light weight in the reaching hand, or slow the tempo further'],
+    relatedPoses: ['pelvic-tilt-control-drill', 'boat-pose'], focusTags: ['core'],
+  },
 ];
 
 const RESTORATIVE = [
