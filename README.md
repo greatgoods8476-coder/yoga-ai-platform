@@ -420,6 +420,19 @@ movement's camera angle. The vision model still writes the narrative and
 makes the training-focus call; it's no longer guessing the numbers
 themselves.
 
+**Reviewing a real recorded video by hand** (e.g. checking footage before/
+without a configured `ANTHROPIC_API_KEY`, or stress-testing the checklist
+against real movement): `node backend/scripts/watch_video.js <video_path>
+<poseKey> <angle> [outDir]` extracts frames from an actual video file the
+same way the mobile app does — the 2 "vision" frames, plus the 6 dense
+pose-only frames for the sway-tracked (`foot_ankle`/`movement_quality`)
+steps — runs them through this exact same `buildPoseMetricsBlock` (no
+reimplementation), prints the real numeric read plus the full
+`BIOMECHANICS_CHECKLIST`, and saves the extracted frames to disk so a person
+can open them and give the same qualitative, checklist-driven read the
+vision-LLM step would — a stand-in for that step when no key is configured,
+or a second opinion when one is.
+
 Requires `python3` (3.10+) with `mediapipe` and `opencv-python-headless`
 installed (`pip install -r backend/scripts/requirements.txt`) plus a handful
 of system GL/EGL libraries mediapipe's native bindings need even for

@@ -672,5 +672,5 @@ async function assessMobility(photos, previousTest = null, athleteContext = null
 module.exports = {
   assessMobility, buildPoseMetricsBlock, buildAthleteContextBlock,
   MOBILITY_TEST_POSES, LIMITATION_TAGS, TREND_VALUES, SCORE_KEYS,
-  VALID_ANGLES, anglesForPose,
+  VALID_ANGLES, anglesForPose, BIOMECHANICS_CHECKLIST,
 };
