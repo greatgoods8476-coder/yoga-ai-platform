@@ -16,7 +16,7 @@ const os = require('os');
 const path = require('path');
 const { generateVisionText, isAvailable } = require('./llmClient');
 const { analyzeFrames } = require('./poseEstimation');
-const { METRICS, validMetricsForMovement } = require('../data/biomechanicsMarkers');
+const { METRICS, validMetricsForAngle } = require('../data/biomechanicsMarkers');
 
 // Five recorded movements covering foot/ankle, knee, hip (including pelvic
 // tilt), overall movement quality/balance, and trunk/low back -- the
@@ -24,49 +24,121 @@ const { METRICS, validMetricsForMovement } = require('../data/biomechanicsMarker
 // football, basketball, and track athletes, so shoulder mobility was
 // deliberately removed rather than kept as a lower-priority add-on.
 //
-// cameraSetup matters as much as the movement itself: BIOMECHANICS_CHECKLIST
-// below asks the model for specific findings (knee valgus, hip drop,
-// anterior pelvic tilt) that are only visible from the right plane. A front
-// (frontal-plane) view catches side-to-side asymmetry -- valgus/varus, hip
-// drop -- while a side (sagittal-plane) view catches depth/compensation
-// front-on framing hides -- squat depth, trunk lean, hip flexor length,
-// lumbar arch, pelvic tilt. Getting the wrong angle for a given movement
-// means the frames simply don't contain the thing being assessed, no matter
-// how good the model is.
+// Each movement is now recorded from every angle that actually adds
+// diagnostic value, not just one -- `angles` lists them in recording order.
+// BIOMECHANICS_CHECKLIST asks the model for specific findings (knee valgus,
+// hip drop, anterior pelvic tilt, squat depth, lumbar arch) that are only
+// visible from the right plane: a front (frontal-plane) view catches
+// side-to-side asymmetry -- valgus/varus, hip drop, rotational symmetry --
+// while a side (sagittal-plane) view catches depth/compensation front-on
+// framing hides -- squat depth, trunk lean, hip flexor length, lumbar arch,
+// pelvic tilt, ankle dorsiflexion range. `knee_squat` also gets a third,
+// self-held overhead angle (see its cameraSetup) because a top-down view is
+// the most direct read there is of knee-to-toe tracking and toe alignment --
+// the thing the frontal view can only approximate through a 2D projection.
+// `movement_quality` stays front-only by design: its point is lateral
+// direction-change mechanics, which a side camera genuinely can't frame
+// (the athlete moves across the frame's width, not toward/away from it) --
+// named honestly rather than adding a side clip that wouldn't show anything
+// useful.
 const MOBILITY_TEST_POSES = [
   {
     key: 'foot_ankle', label: 'Foot & Ankle Control',
     instructions: 'Rise onto your toes and lower slowly 3 times, then balance on one foot for 5 seconds and switch sides.',
-    cameraSetup: 'Front-facing, full body in frame (head to feet). Prop the phone upright about 6-8 ft away at roughly hip height — '
-      + 'this angle catches hip drop during the single-leg balance, not just the feet.',
+    angles: [
+      {
+        angle: 'front',
+        cameraSetup: 'Front-facing, full body in frame (head to feet). Prop the phone upright about 6-8 ft away at roughly hip height — '
+          + 'this angle catches hip drop during the single-leg balance, not just the feet.',
+      },
+      {
+        angle: 'side',
+        cameraSetup: 'From the SIDE this time (turn your whole body 90°, not just the phone) — prop it about 6-8 ft away at knee-to-ankle '
+          + 'height. This is the angle that actually shows ankle dorsiflexion range and calf-raise height during the toe raise, rather '
+          + 'than guessing at it from the front.',
+      },
+    ],
   },
   {
     key: 'knee_squat', label: 'Knee Movement & Strength',
     instructions: 'Perform 3 slow bodyweight squats, then a few slow step-downs from a low step or curb on each leg if you have one available.',
-    cameraSetup: 'Front-facing, full body in frame. Prop the phone upright about 6-8 ft away at knee-to-hip height — '
-      + 'this is the angle that actually shows knees caving in or tracking outside the toes.',
+    angles: [
+      {
+        angle: 'front',
+        cameraSetup: 'Front-facing, full body in frame. Prop the phone upright about 6-8 ft away at knee-to-hip height — '
+          + 'this is the angle that actually shows knees caving in or tracking outside the toes.',
+      },
+      {
+        angle: 'side',
+        cameraSetup: 'From the SIDE this time (turn your whole body 90°), full body in frame, about 6-8 ft away at hip height — this is '
+          + 'what actually shows squat depth, forward trunk lean, and heel lift, rather than guessing at them from the front.',
+      },
+      {
+        angle: 'overhead',
+        cameraSetup: 'This one\'s different — no propping the phone up. Hold it yourself, out in front of you around chest-to-waist '
+          + 'height, angled down at your own feet (use the 0.5x / ultra-wide lens if your phone has one, so your whole stance still '
+          + 'fits in frame even held this close). Just the squats for this one — skip the step-downs while holding your phone, stay '
+          + 'safe. Do 2-3 slow squats while watching your own knee line on screen: this top-down angle is the clearest view there is '
+          + 'of whether your knees track straight over your toes or drift inward, and whether your toes point straight ahead or turn '
+          + 'out. A little camera shake is expected since you\'re holding it yourself — that\'s fine.',
+      },
+    ],
   },
   {
     key: 'hip_mobility', label: 'Hip Mobility & Stability',
     instructions: 'Perform a few hip circles in each direction, then hold a deep lunge stretch on each side.',
-    cameraSetup: 'From the SIDE this time (turn your whole body 90°, not just the phone) — prop it about 6-8 ft away at hip height. '
-      + 'A side view is what shows lunge depth and any lower-back arch compensating for tight hip flexors; a front view hides both.',
+    angles: [
+      {
+        angle: 'front',
+        cameraSetup: 'Front-facing, full body in frame. Prop the phone upright about 6-8 ft away at hip height — this is what shows '
+          + 'pelvic hiking/dropping and left/right rotational symmetry during the hip circles, rather than guessing at them from the side.',
+      },
+      {
+        angle: 'side',
+        cameraSetup: 'From the SIDE this time (turn your whole body 90°, not just the phone) — prop it about 6-8 ft away at hip height. '
+          + 'A side view is what shows lunge depth and any lower-back arch compensating for tight hip flexors; a front view hides both.',
+      },
+    ],
   },
   {
     key: 'movement_quality', label: 'Overall Movement & Balance',
     instructions: 'Jog in place for a few seconds, change direction quickly a couple of times, then finish with a brief single-leg balance. Feel free to include a movement common in your sport.',
-    cameraSetup: 'Front-facing, but back up further this time (10+ ft, or use a bigger space) — you\'ll be moving side to side, '
-      + 'so leave enough width in frame that you don\'t step out of shot during the direction changes.',
+    angles: [
+      {
+        angle: 'front',
+        cameraSetup: 'Front-facing, but back up further this time (10+ ft, or use a bigger space) — you\'ll be moving side to side, '
+          + 'so leave enough width in frame that you don\'t step out of shot during the direction changes. This is the only angle for '
+          + 'this one: the point of this movement is lateral cutting, which a side camera can\'t usefully frame since you\'d be moving '
+          + 'toward and away from it instead of across it.',
+      },
+    ],
   },
   {
     key: 'trunk_lowback', label: 'Trunk & Low Back Mobility',
     instructions: 'Stand naturally for a moment, then reach down toward your toes, stand back up and gently arch backward a little, then rotate your torso side to side a few times with your hands on your hips.',
-    cameraSetup: 'From the SIDE (turn your whole body 90°), full body in frame, about 6-8 ft away at hip height — this angle shows '
-      + 'resting pelvic position, forward-fold depth (hips hinging vs. the lower back doing most of the rounding), and backward-arch '
-      + 'range, all things a front view would hide. The side-to-side rotation will still read as general trunk mobility from this '
-      + 'angle even though the exact rotational range is clearer from the front.',
+    angles: [
+      {
+        angle: 'front',
+        cameraSetup: 'Front-facing, full body in frame. Prop the phone upright about 6-8 ft away at hip height — this is what actually '
+          + 'shows left/right rotational symmetry and lateral flexion during the side-to-side rotation, rather than guessing at it from '
+          + 'the side.',
+      },
+      {
+        angle: 'side',
+        cameraSetup: 'From the SIDE (turn your whole body 90°), full body in frame, about 6-8 ft away at hip height — this angle shows '
+          + 'resting pelvic position, forward-fold depth (hips hinging vs. the lower back doing most of the rounding), and backward-arch '
+          + 'range, all things a front view would hide.',
+      },
+    ],
   },
 ];
+
+const VALID_ANGLES = new Set(['front', 'side', 'overhead']);
+const ANGLE_LABEL = { front: 'front view', side: 'side view', overhead: 'overhead, self-held view' };
+
+function anglesForPose(poseKey) {
+  return (fieldByKey(poseKey)?.angles || []).map((a) => a.angle);
+}
 
 // Matches routineGenerator's category/focus_tag vocabulary so a flagged
 // limitation can directly bias pose selection via the existing tagMatches().
@@ -103,8 +175,10 @@ be concrete about what you observe, not generic:
   separate rather than staying clenched together, and whether the foot's "tripod" (heel, base of the big toe,
   base of the little toe) looks like it's sharing the load evenly rather than collapsing toward one point; ankle/
   arch collapsing or pronating inward under load (call this out even when mild -- it's a common, correctable
-  pattern, not just an extreme case), ankle dorsiflexion range, eversion/inversion control, calf-raise symmetry
-  between sides, postural sway or hip drop during single-leg balance (a Trendelenburg-type sign of poor hip/glute
+  pattern, not just an extreme case), ankle dorsiflexion range (read this directly from the SIDE view -- how far
+  the shin travels forward over the foot during the toe raise -- rather than inferring it from the front),
+  eversion/inversion control, calf-raise symmetry and height between sides (also clearest from the side), postural
+  sway or hip drop during single-leg balance, read from the FRONT view (a Trendelenburg-type sign of poor hip/glute
   control). Also look specifically at the big toe (hallux) during the heel raise, not just the ankle: does weight
   actually load through the base of the big toe as the heel lifts, or does the athlete visibly shift weight to
   the outside edge of the foot or roll the leg outward to avoid loading it? That compensation is the visual
@@ -115,29 +189,40 @@ be concrete about what you observe, not generic:
   chain to tibial rotation and knee valgus -- when writing the knee assessment below, actively consider whether
   pronation or arch collapse seen in this movement could be contributing to any valgus seen in the squat test,
   rather than treating the two movements as unrelated findings.
-- Knee (bodyweight squats, step-downs): knee valgus (knees caving inward) vs. varus, knee tracking relative to
-  the toes, squat depth achieved, trunk lean/forward flexion, heel lift (often indicates limited ankle
-  dorsiflexion, not a knee problem itself -- restricted dorsiflexion range is a real, evidence-backed driver of
-  both increased knee valgus and higher peak landing forces, since the body borrows range from the knee/hip when
-  the ankle can't supply enough), left/right symmetry on the step-down, control on the eccentric (lowering)
-  phase.
-- Hip (hip circles, deep lunge): apparent hip flexor length/tightness (limited lunge depth or excessive lumbar
-  arch to compensate), rotational range in the circles, anterior vs. posterior pelvic tilt under load. Note: a
+- Knee (bodyweight squats, step-downs): read from the FRONT view -- knee valgus (knees caving inward) vs. varus,
+  and a first (coarse) read of knee tracking relative to the toes. Read from the SIDE view -- squat depth
+  achieved, trunk lean/forward flexion, heel lift (often indicates limited ankle dorsiflexion, not a knee problem
+  itself -- restricted dorsiflexion range is a real, evidence-backed driver of both increased knee valgus and
+  higher peak landing forces, since the body borrows range from the knee/hip when the ankle can't supply enough),
+  left/right symmetry on the step-down, control on the eccentric (lowering) phase. Read from the OVERHEAD
+  (self-held, top-down) view when available -- this is the single clearest read of knee-to-toe tracking and toe
+  alignment this test has: looking straight down the leg shows directly whether the knee travels over the big
+  toe/second toe or drifts inward past them, and whether the toes point straight ahead or turn out, without the
+  depth-blindness a front-on 2D view has for this. Treat it as a genuinely better source than the front view for
+  this specific finding when both are available, not just a second opinion -- and don't penalize minor camera
+  shake in this clip, since the athlete is holding the phone themselves.
+- Hip (hip circles, deep lunge): read from the SIDE view -- apparent hip flexor length/tightness (limited lunge
+  depth or excessive lumbar arch to compensate), anterior vs. posterior pelvic tilt under load. Read from the
+  FRONT view -- rotational range and left/right symmetry during the circles, and pelvic hiking/dropping. Note: a
   mild anterior pelvic tilt is extremely common and usually symptom-free -- most people show some degree of it,
   so don't treat a normal, mild tilt as a problem on its own. What's actually worth naming is a *pronounced* or
   *asymmetric* tilt, or one paired with another sign (guarding, reported pain, notably limited lunge depth) --
   that combination is what suggests tight hip flexors and an underused core/glutes are actually limiting this
   athlete's movement, not just normal anatomy. A flattened, tucked-under posterior tilt is less common but still
-  worth naming if seen. Also note pelvic hiking/dropping and side-to-side asymmetry.
-- Trunk & low back (resting stance, toe touch, backward arch, side-to-side rotation): resting pelvic position
-  before the movement starts -- describe what you see (a forward-tipped pelvis with an arched lower back, or a
-  flattened/tucked pelvis) without assuming it's a problem by itself, per the note above; lumbar flexion range
-  during the forward reach -- whether the hips are doing most of the hinging or the lower back is doing most of
-  the rounding -- extension control on the backward arch (smooth and controlled vs. sudden or guarded, and
-  whether it's coming from the whole spine or concentrated at one point in the low back), apparent rotational
-  mobility and symmetry side to side, and any hesitation or guarding that suggests discomfort rather than a true
-  mobility ceiling.
-- Overall movement/balance (jog, direction change, single-leg finish): push-off mechanics -- whether propulsion
+  worth naming if seen.
+- Trunk & low back (resting stance, toe touch, backward arch, side-to-side rotation): read from the SIDE view --
+  resting pelvic position before the movement starts -- describe what you see (a forward-tipped pelvis with an
+  arched lower back, or a flattened/tucked pelvis) without assuming it's a problem by itself, per the note above;
+  lumbar flexion range during the forward reach -- whether the hips are doing most of the hinging or the lower
+  back is doing most of the rounding -- extension control on the backward arch (smooth and controlled vs. sudden
+  or guarded, and whether it's coming from the whole spine or concentrated at one point in the low back). Read
+  from the FRONT view -- rotational mobility and symmetry side to side during the rotation, and lateral flexion
+  symmetry, rather than guessing at left/right symmetry from the side. Note any hesitation or guarding that
+  suggests discomfort rather than a true mobility ceiling, from either view.
+- Overall movement/balance (jog, direction change, single-leg finish): front view only, by design -- the lateral
+  direction change is the point of this movement and a side camera can't usefully frame it, so there's no second
+  angle to cross-check against here the way the other movements have; read it a little more conservatively for
+  that reason. Push-off mechanics -- whether propulsion
   loads through the big toe and the middle of the foot versus rolling off the outside edge or the smaller toes.
   This loaded, moving push-off is actually the more reliable place to catch a big-toe/windlass limitation than
   the static heel raise in the foot/ankle test -- a joint can look normal when checked passively but still be
@@ -372,10 +457,11 @@ function parseScores(raw) {
 // -- never a talent/ceiling prediction, which a mobility test can't support.
 const EXT_BY_MEDIA_TYPE = { 'image/jpeg': '.jpg', 'image/png': '.png' };
 
-// Groups by poseKey (a movement's frames may come from several photos -- this is the "video"
-// part: aggregating across however many frames were captured for that movement, not analyzing
-// a single still), runs real pose estimation on each frame, keeps only the metrics that are
-// geometrically valid for that movement's camera angle, and reduces each metric across the
+// Groups by (poseKey, angle) -- a movement's frames may come from several photos across several
+// angles now, so grouping by poseKey alone would mix frontal and sagittal measurements under one
+// label with no way to tell which is which, exactly the ambiguity biomechanicsMarkers.js warns
+// about for the 'either' metric. Runs real pose estimation on each frame, keeps only the metrics
+// that are geometrically valid for that specific clip's angle, and reduces each metric across the
 // group's frames to its most informative single reading for a movement like this: the minimum
 // (deepest point reached -- e.g. squat/landing depth) and maximum (most extreme point reached --
 // e.g. peak valgus drift) rather than every individual frame value, which would be noise for the
@@ -396,16 +482,19 @@ async function buildPoseMetricsBlock(photos) {
     const results = await analyzeFrames(framePaths);
     if (!results) return null;
 
-    const byPoseKey = {};
+    const byGroup = {}; // "poseKey::angle" -> frames
     photos.forEach((p, i) => {
-      (byPoseKey[p.poseKey] = byPoseKey[p.poseKey] || []).push(results[i]);
+      const groupKey = `${p.poseKey}::${p.angle}`;
+      (byGroup[groupKey] = byGroup[groupKey] || []).push(results[i]);
     });
 
     const lines = [];
-    for (const [poseKey, frames] of Object.entries(byPoseKey)) {
+    for (const [groupKey, frames] of Object.entries(byGroup)) {
+      const [poseKey, angle] = groupKey.split('::');
       const detected = frames.filter((f) => f && f.detected);
       if (detected.length === 0) continue;
-      const allowed = new Set(validMetricsForMovement(poseKey));
+      const allowed = new Set(validMetricsForAngle(angle));
+      if (allowed.size === 0) continue; // e.g. 'overhead': no validated metric formulas for this projection yet
 
       const values = {}; // metricKey (optionally "side.metricKey") -> array of numbers across frames
       for (const frame of detected) {
@@ -439,7 +528,7 @@ async function buildPoseMetricsBlock(photos) {
           parts.push(`${key}: min=${min}, max=${max} (across ${nums.length} frames)`);
         }
       }
-      if (parts.length > 0) lines.push(`${poseKey}: ${parts.join('; ')}`);
+      if (parts.length > 0) lines.push(`${poseKey} (${angle} view): ${parts.join('; ')}`);
     }
 
     if (lines.length === 0) return null;
@@ -465,8 +554,13 @@ async function assessMobility(photos, previousTest = null, athleteContext = null
   const hasPrevious = !!(previousTest && previousTest.assessment);
   const system = buildSystem(hasPrevious, athleteContext);
 
-  const poseLabels = photos.map((p) => fieldByKey(p.poseKey)?.label || p.poseKey).join(', ');
-  let prompt = `These frames show an athlete performing: ${poseLabels}.`;
+  const poseLabels = photos
+    .map((p) => `${fieldByKey(p.poseKey)?.label || p.poseKey} (${ANGLE_LABEL[p.angle] || p.angle})`)
+    .join(', ');
+  let prompt = `These frames show an athlete performing, in this order: ${poseLabels}. When a movement appears `
+    + 'more than once with a different view named, those are the same movement filmed from a different camera '
+    + "angle, not a repeat of the movement -- cross-reference what each angle shows rather than treating them as "
+    + 'independent observations.';
   if (hasPrevious) {
     prompt += `\n\nTheir previous mobility assessment was: "${previousTest.assessment}"`
       + (previousTest.flaggedLimitations?.length
@@ -522,4 +616,5 @@ async function assessMobility(photos, previousTest = null, athleteContext = null
 module.exports = {
   assessMobility, buildPoseMetricsBlock, buildAthleteContextBlock,
   MOBILITY_TEST_POSES, LIMITATION_TAGS, TREND_VALUES, SCORE_KEYS,
+  VALID_ANGLES, anglesForPose,
 };

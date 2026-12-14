@@ -534,3 +534,72 @@ bullet above and the relevant `.env.example` / README section.
       backend, and screenshotted the actual rendered "Before you start"
       box to confirm the new copy displays cleanly with no truncation or
       console errors.
+- [x] **Each movement now records from every camera angle that actually adds
+      diagnostic value, not one fixed angle per movement** — a real, direct
+      product decision, not a nice-to-have. Previously each of the 5
+      movements had exactly one camera angle, which meant `knee_squat`'s own
+      checklist text already asked the model to judge squat depth, trunk
+      lean, and heel lift — all genuinely side-view-dependent observations —
+      from a front-only clip; closing that gap, not just adding confidence,
+      was the actual motivation here. Now: `foot_ankle`, `hip_mobility`, and
+      `trunk_lowback` each record front + side (2 clips); `knee_squat`
+      records front + side **+ a third, self-held overhead clip** (3 clips)
+      specifically for the clearest possible read of knee-to-toe tracking
+      and toe alignment — a direct, top-down view of this is simply better
+      evidence than inferring it through a front-on 2D projection, which
+      `biomechanicsMarkers.js` already documented as its weakest-validated
+      metric; `movement_quality` stays front-only by design, named
+      honestly, since its whole point is lateral direction-change mechanics
+      a side camera can't usefully frame. 10 total clips, not 5.
+      The overhead angle doesn't fit this project's "yoga mat and
+      themselves, no other equipment" constraint if it required a mount or
+      furniture — directly discussed with the product owner, who chose
+      having the athlete hold the phone themselves (chest-to-waist height,
+      angled down, ultra-wide/0.5x lens if available) over requiring a
+      tripod or allowing furniture as a prop, so the equipment constraint
+      holds exactly as stated. The overhead cameraSetup text explicitly
+      tells the athlete to skip the step-downs for that one clip (a real
+      fall-risk if attempted one-handed while filming) and do just the
+      squats.
+      Changes: `MOBILITY_TEST_POSES` restructured from a flat `cameraSetup`
+      string per pose to an `angles: [{ angle, cameraSetup }]` array;
+      `BIOMECHANICS_CHECKLIST` rewritten per movement to say which angle
+      each specific finding should be read from, instead of one undifferentiated
+      list; the vision prompt now names each clip's angle and tells the
+      model clips repeating a movement under a different angle are the same
+      movement, not a repeat, to cross-reference rather than read
+      independently. `biomechanicsMarkers.js`'s `validMetricsForMovement
+      (poseKey)` — which assumed one fixed angle per movement — is replaced
+      by `validMetricsForAngle(angle)`, keyed directly on the angle a given
+      clip actually carries; `buildPoseMetricsBlock` now groups frames by
+      (poseKey, angle) instead of poseKey alone, since a frontal and a
+      sagittal clip of the *same* movement need their numbers kept separate
+      and labeled, not merged under one ambiguous label — this is exactly
+      the ambiguity `biomechanicsMarkers.js` already warned about for its
+      one 'either' metric (`trunk_lean_from_vertical_deg`), now actually
+      enforced rather than theoretical. Named honestly: the overhead angle
+      has no validated numeric MediaPipe metric yet (`validMetricsForAngle
+      ('overhead')` returns `[]`, by design) — a top-down projection needs
+      different geometry than the front/side formulas this project has, so
+      that clip reaches the vision model's qualitative read only, not the
+      numeric pipeline, until that's built. `POST /mobility/tests` now
+      validates each photo's `angle` against that specific pose's allowed
+      angles (`movement_quality` rejects `side`, for instance), and stores
+      `angle` alongside `poseKey`/`mediaType`. Mobile: `MobilityTestScreen`
+      flattens poses into a flat list of (pose, angle) recording steps (10
+      steps, not 5), with a per-step angle badge and "Step N of 10" counter.
+      114/114 backend tests passing (poseEstimation's real-MediaPipe tests
+      included, not skipped — mediapipe is installed in this sandbox);
+      mobile typechecks clean; `GET /mobility/test-poses` verified directly
+      against a real running backend to return the exact intended angle
+      list per movement; the new step UI verified live via Playwright
+      against a real signup → screening → mobility-test flow, screenshotted
+      showing "Step 1 of 10" / "Front view" / 10 progress dots rendering
+      correctly. Not yet verified: actually recording through all 10 steps
+      end-to-end in this sandbox, since headless Chromium has no real
+      camera and `expo-image-picker`'s web camera capture didn't respond to
+      a synthetic fake-device feed in the time spent on it — the recording
+      mechanism itself is unchanged, pre-existing, iPhone-verified logic
+      (per the "Recording device is an iPhone" note above), not something
+      this change touched, so this is a known test-environment limitation,
+      not a new unverified code path.

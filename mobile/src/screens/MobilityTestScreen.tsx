@@ -6,6 +6,7 @@ import { extractVideoFrames } from '../utils/extractVideoFrames';
 import { theme } from '../theme';
 
 const TREND_LABEL: Record<string, string> = { improved: 'Improved since last time', same: 'Holding steady', regressed: 'Slipped since last time' };
+const ANGLE_LABEL: Record<string, string> = { front: 'Front view', side: 'Side view', overhead: 'Overhead (hold the phone)' };
 
 // Two frames per clip -- an early hold and a settled deeper hold -- sent to
 // Claude's vision API for a qualitative assessment. Claude analyzes images,
@@ -13,6 +14,20 @@ const TREND_LABEL: Record<string, string> = { improved: 'Improved since last tim
 // (the athlete records video) built on a real, honest analysis step (a
 // couple of frames pulled from it), not a claim of continuous motion tracking.
 const FRAME_TIMES_MS = [1000, 4500];
+
+// Each movement is recorded from every angle that adds real diagnostic value (see
+// MOBILITY_TEST_POSES in the backend for why), so the actual recording flow is a flat list of
+// (pose, angle) steps rather than one step per movement -- e.g. the knee test alone is 3 steps
+// (front, side, overhead) before moving to the next movement.
+type Step = { poseKey: string; poseLabel: string; instructions: string; angle: string; cameraSetup: string };
+function buildSteps(poses: MobilityTestPose[]): Step[] {
+  return poses.flatMap((p) => p.angles.map((a) => ({
+    poseKey: p.key, poseLabel: p.label, instructions: p.instructions, angle: a.angle, cameraSetup: a.cameraSetup,
+  })));
+}
+function stepKey(poseKey: string, angle: string) {
+  return `${poseKey}:${angle}`;
+}
 
 export default function MobilityTestScreen({
   token, onBack, onFirstComplete, title,
@@ -27,7 +42,7 @@ export default function MobilityTestScreen({
   title?: string;
 }) {
   const [poses, setPoses] = useState<MobilityTestPose[] | null>(null);
-  const [poseIndex, setPoseIndex] = useState(0);
+  const [stepIndex, setStepIndex] = useState(0);
   const [frames, setFrames] = useState<MobilityPhoto[]>([]);
   const [processing, setProcessing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -50,12 +65,13 @@ export default function MobilityTestScreen({
     );
   }
 
-  const completedPoseKeys = new Set(frames.map((f) => f.poseKey));
-  const currentPose = poses[poseIndex];
-  const allCaptured = poses.every((p) => completedPoseKeys.has(p.key));
+  const steps = buildSteps(poses);
+  const completedStepKeys = new Set(frames.map((f) => stepKey(f.poseKey, f.angle)));
+  const currentStep = steps[stepIndex];
+  const allCaptured = steps.every((s) => completedStepKeys.has(stepKey(s.poseKey, s.angle)));
 
-  async function recordCurrentPose() {
-    if (!currentPose) return;
+  async function recordCurrentStep() {
+    if (!currentStep) return;
 
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
@@ -71,9 +87,10 @@ export default function MobilityTestScreen({
     try {
       const videoUri = picked.assets[0].uri;
       const base64Frames = await extractVideoFrames(videoUri, FRAME_TIMES_MS);
-      const newFrames: MobilityPhoto[] = base64Frames.map((data) => ({ poseKey: currentPose.key, mediaType: 'image/jpeg', data }));
-      setFrames((prev) => [...prev.filter((f) => f.poseKey !== currentPose.key), ...newFrames]);
-      if (poses && poseIndex + 1 < poses.length) setPoseIndex(poseIndex + 1);
+      const { poseKey, angle } = currentStep;
+      const newFrames: MobilityPhoto[] = base64Frames.map((data) => ({ poseKey, angle: angle as MobilityPhoto['angle'], mediaType: 'image/jpeg', data }));
+      setFrames((prev) => [...prev.filter((f) => stepKey(f.poseKey, f.angle) !== stepKey(poseKey, angle)), ...newFrames]);
+      if (stepIndex + 1 < steps.length) setStepIndex(stepIndex + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not process that recording.');
     } finally {
@@ -191,23 +208,28 @@ export default function MobilityTestScreen({
       {error && <Text style={styles.error}>{error}</Text>}
 
       <View style={styles.progressRow}>
-        {poses.map((p, i) => (
-          <View
-            key={p.key}
-            style={[styles.progressDot, completedPoseKeys.has(p.key) && styles.progressDotDone, i === poseIndex && !allCaptured && styles.progressDotActive]}
-          />
-        ))}
+        {steps.map((s, i) => {
+          const key = stepKey(s.poseKey, s.angle);
+          return (
+            <View
+              key={key}
+              style={[styles.progressDot, completedStepKeys.has(key) && styles.progressDotDone, i === stepIndex && !allCaptured && styles.progressDotActive]}
+            />
+          );
+        })}
       </View>
 
-      {!allCaptured && currentPose && (
+      {!allCaptured && currentStep && (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>{currentPose.label}</Text>
-          <Text style={styles.subtitle}>{currentPose.instructions}</Text>
+          <Text style={styles.stepCounter}>Step {stepIndex + 1} of {steps.length}</Text>
+          <Text style={styles.cardTitle}>{currentStep.poseLabel}</Text>
+          <Text style={styles.angleBadge}>{ANGLE_LABEL[currentStep.angle] || currentStep.angle}</Text>
+          <Text style={styles.subtitle}>{currentStep.instructions}</Text>
           <View style={styles.cameraSetupBox}>
             <Text style={styles.cameraSetupLabel}>📷 Camera setup</Text>
-            <Text style={styles.cameraSetupText}>{currentPose.cameraSetup}</Text>
+            <Text style={styles.cameraSetupText}>{currentStep.cameraSetup}</Text>
           </View>
-          <Pressable style={styles.button} onPress={recordCurrentPose} disabled={processing}>
+          <Pressable style={styles.button} onPress={recordCurrentStep} disabled={processing}>
             {processing ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Record</Text>}
           </Pressable>
         </View>
@@ -250,6 +272,12 @@ const styles = StyleSheet.create({
     padding: theme.spacing(2.5), marginBottom: theme.spacing(2.5),
   },
   cardTitle: { fontSize: 17, fontWeight: '600', color: theme.colors.text, marginBottom: theme.spacing(1) },
+  stepCounter: { color: theme.colors.textMuted, fontSize: 12, fontWeight: '600', marginBottom: theme.spacing(0.5) },
+  angleBadge: {
+    alignSelf: 'flex-start', color: theme.colors.primaryDark, fontSize: 12, fontWeight: '700',
+    backgroundColor: theme.colors.accent, borderRadius: theme.radius,
+    paddingHorizontal: theme.spacing(1), paddingVertical: theme.spacing(0.25), marginBottom: theme.spacing(1),
+  },
   cameraSetupBox: {
     backgroundColor: theme.colors.accent, borderRadius: theme.radius,
     padding: theme.spacing(1.5), marginBottom: theme.spacing(2),

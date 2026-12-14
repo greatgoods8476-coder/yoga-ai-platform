@@ -1,7 +1,7 @@
 const express = require('express');
 const pool = require('../db/pool');
 const { requireAuth } = require('../middleware/auth');
-const { assessMobility, MOBILITY_TEST_POSES } = require('../services/mobilityAssessment');
+const { assessMobility, MOBILITY_TEST_POSES, anglesForPose } = require('../services/mobilityAssessment');
 const { stepLevel, levelInfo, decideLevelChange } = require('../services/levelAssessment');
 const { recordMobilityScores } = require('../services/progressMetrics');
 const { SCREENING_QUESTIONS } = require('../data/preMobilityScreening');
@@ -12,6 +12,10 @@ router.use(requireAuth);
 
 const MAX_PHOTO_BASE64_CHARS = 4 * 1024 * 1024; // ~3MB of actual image data, generous but bounded
 const VALID_POSE_KEYS = new Set(MOBILITY_TEST_POSES.map((p) => p.key));
+// Which camera angles are actually valid for a given movement (e.g. movement_quality is
+// front-only; knee_squat also allows the self-held overhead angle) -- mirrors each pose's
+// `angles` array in mobilityAssessment.js rather than duplicating it by hand.
+const VALID_ANGLES_BY_POSE_KEY = Object.fromEntries(MOBILITY_TEST_POSES.map((p) => [p.key, new Set(anglesForPose(p.key))]));
 const VALID_MEDIA_TYPES = new Set(['image/jpeg', 'image/png']);
 const MAX_FREE_RESPONSE_CHARS = 2000;
 const SCREENING_QUESTIONS_BY_KEY = Object.fromEntries(SCREENING_QUESTIONS.map((q) => [q.key, q]));
@@ -120,6 +124,9 @@ router.post('/tests', async (req, res) => {
 
   for (const p of photos) {
     if (!p || !VALID_POSE_KEYS.has(p.poseKey)) return res.status(400).json({ error: `invalid poseKey: ${p && p.poseKey}` });
+    if (!VALID_ANGLES_BY_POSE_KEY[p.poseKey].has(p.angle)) {
+      return res.status(400).json({ error: `invalid angle for ${p.poseKey}: ${p.angle} (must be one of: ${[...VALID_ANGLES_BY_POSE_KEY[p.poseKey]].join(', ')})` });
+    }
     if (!p.data || typeof p.data !== 'string') return res.status(400).json({ error: 'each photo needs base64 data' });
     if (p.data.length > MAX_PHOTO_BASE64_CHARS) return res.status(413).json({ error: 'photo too large' });
     if (!VALID_MEDIA_TYPES.has(p.mediaType)) return res.status(400).json({ error: 'mediaType must be image/jpeg or image/png' });
@@ -177,7 +184,7 @@ router.post('/tests', async (req, res) => {
      RETURNING id, assessment, flagged_limitations, progress_note, trend, level_change, scores, potential, created_at`,
     [
       req.userId,
-      JSON.stringify(photos.map((p) => ({ poseKey: p.poseKey, mediaType: p.mediaType }))),
+      JSON.stringify(photos.map((p) => ({ poseKey: p.poseKey, angle: p.angle, mediaType: p.mediaType }))),
       result.assessment, result.flaggedLimitations, result.progressNote, result.trend, levelChange,
       result.scores ? JSON.stringify(result.scores) : null, result.potential,
     ]

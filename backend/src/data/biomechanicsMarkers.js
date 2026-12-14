@@ -121,25 +121,27 @@ const METRICS = {
   },
 };
 
-// Which movements use which camera angle, so a caller can decide which metrics are even
-// geometrically valid to surface for a given movement -- mirrors cameraSetup in mobilityAssessment.js.
-const MOVEMENT_CAMERA_VIEW = {
-  foot_ankle: 'frontal',
-  knee_squat: 'frontal',
-  hip_mobility: 'sagittal',
-  movement_quality: 'frontal',
-  trunk_lowback: 'sagittal',
-};
+// Movements now each record from whichever camera angles actually apply (mirrors the `angles`
+// array in mobilityAssessment.js's MOBILITY_TEST_POSES) rather than one fixed angle per movement
+// -- so which metrics are geometrically valid depends on the angle a given clip was actually shot
+// from, not on which movement it is.
+const ANGLE_TO_VIEW = { front: 'frontal', side: 'sagittal' };
 
-// Returns only the metrics that are geometrically valid for the given movement's camera angle
-// (plus any 'either' metric, always included since its meaning is just conditioned on the angle).
-function validMetricsForMovement(poseKey) {
-  const view = MOVEMENT_CAMERA_VIEW[poseKey];
-  if (!view) return Object.keys(METRICS);
+// Returns only the metrics that are geometrically valid for the given camera angle (plus any
+// 'either' metric, always included since its meaning is just conditioned on the angle). An
+// 'overhead' (self-held, top-down) clip returns no metrics at all: every formula in METRICS
+// assumes a front or side projection, and a top-down view needs genuinely different geometry
+// (e.g. true transverse-plane knee-to-toe alignment) that this project hasn't built yet -- named
+// honestly as a gap rather than silently computing a number from the wrong projection. The
+// overhead clip still reaches the vision model directly, which can judge knee path/toe alignment
+// visually even without a numeric metric backing it.
+function validMetricsForAngle(angle) {
+  const view = ANGLE_TO_VIEW[angle];
+  if (!view) return [];
   return Object.keys(METRICS).filter((key) => {
     const req = METRICS[key].requiresView;
     return req === view || req.startsWith('either');
   });
 }
 
-module.exports = { LANDMARKS, METRICS, MOVEMENT_CAMERA_VIEW, validMetricsForMovement };
+module.exports = { LANDMARKS, METRICS, validMetricsForAngle };

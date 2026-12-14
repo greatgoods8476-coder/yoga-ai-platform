@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { analyzeFrames } = require('../src/services/poseEstimation');
-const { validMetricsForMovement, METRICS, LANDMARKS } = require('../src/data/biomechanicsMarkers');
+const { validMetricsForAngle, METRICS, LANDMARKS } = require('../src/data/biomechanicsMarkers');
 const { buildPoseMetricsBlock } = require('../src/services/mobilityAssessment');
 
 const FIXTURE = path.join(__dirname, 'fixtures', 'pose-sample.jpg');
@@ -54,14 +54,18 @@ test('analyzeFrames returns null for empty input without shelling out', async ()
   assert.equal(result, null);
 });
 
-test('validMetricsForMovement only returns geometrically-valid metrics per camera angle', () => {
-  const frontalOnly = validMetricsForMovement('knee_squat'); // frontal camera
+test('validMetricsForAngle only returns geometrically-valid metrics per camera angle', () => {
+  const frontalOnly = validMetricsForAngle('front');
   assert.ok(frontalOnly.includes('knee_valgus_proxy_pct'));
   assert.ok(!frontalOnly.includes('knee_angle_deg')); // sagittal-only metric
 
-  const sagittalOnly = validMetricsForMovement('hip_mobility'); // sagittal camera
+  const sagittalOnly = validMetricsForAngle('side');
   assert.ok(sagittalOnly.includes('knee_angle_deg'));
   assert.ok(!sagittalOnly.includes('knee_valgus_proxy_pct')); // frontal-only metric
+
+  // Overhead (self-held, top-down) clips: no metric formula in this project assumes that
+  // projection, so this must return nothing rather than silently reusing frontal/sagittal math.
+  assert.deepEqual(validMetricsForAngle('overhead'), []);
 
   // Every metric referenced here must actually be documented.
   for (const key of [...frontalOnly, ...sagittalOnly]) assert.ok(METRICS[key], `undocumented metric: ${key}`);
@@ -79,22 +83,25 @@ test('every METRICS entry documents which camera view it needs and has a meaning
 test('buildPoseMetricsBlock aggregates multiple frames of the same movement into min/max, filtered to valid metrics', { skip }, async () => {
   const data = fs.readFileSync(FIXTURE).toString('base64');
   const photos = [
-    { poseKey: 'hip_mobility', mediaType: 'image/jpeg', data },
-    { poseKey: 'hip_mobility', mediaType: 'image/jpeg', data },
-    { poseKey: 'knee_squat', mediaType: 'image/jpeg', data },
+    { poseKey: 'hip_mobility', angle: 'side', mediaType: 'image/jpeg', data },
+    { poseKey: 'hip_mobility', angle: 'side', mediaType: 'image/jpeg', data },
+    { poseKey: 'knee_squat', angle: 'front', mediaType: 'image/jpeg', data },
+    { poseKey: 'knee_squat', angle: 'overhead', mediaType: 'image/jpeg', data },
   ];
   const block = await buildPoseMetricsBlock(photos);
   assert.ok(block, 'expected a non-null block when pose estimation is available');
-  assert.match(block, /hip_mobility:/);
-  assert.match(block, /knee_squat:/);
+  assert.match(block, /hip_mobility \(side view\):/);
+  assert.match(block, /knee_squat \(front view\):/);
   // hip_mobility (sagittal) got 2 identical frames -> min==max, reported with the "across N frames" form.
   assert.match(block, /across 2 frames/);
-  // knee_squat is frontal-only: it must not report a sagittal-only metric like hip_angle_deg.
-  const kneeSquatLine = block.split('\n').find((l) => l.startsWith('knee_squat:'));
-  assert.ok(kneeSquatLine && !kneeSquatLine.includes('hip_angle_deg'));
+  // knee_squat's front clip is frontal-only: it must not report a sagittal-only metric like hip_angle_deg.
+  const kneeSquatFrontLine = block.split('\n').find((l) => l.startsWith('knee_squat (front view):'));
+  assert.ok(kneeSquatFrontLine && !kneeSquatFrontLine.includes('hip_angle_deg'));
+  // knee_squat's overhead clip has no validated metric formula yet -- it must not appear at all.
+  assert.ok(!block.includes('overhead'));
 });
 
 test('buildPoseMetricsBlock returns null (not a throw) for malformed photo data', async () => {
-  const result = await buildPoseMetricsBlock([{ poseKey: 'foot_ankle', mediaType: 'image/jpeg', data: 'not-valid-base64!!!' }]);
+  const result = await buildPoseMetricsBlock([{ poseKey: 'foot_ankle', angle: 'front', mediaType: 'image/jpeg', data: 'not-valid-base64!!!' }]);
   assert.equal(result, null);
 });
