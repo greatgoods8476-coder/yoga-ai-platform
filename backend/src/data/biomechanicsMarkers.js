@@ -119,6 +119,22 @@ const METRICS = {
       + 'qualitatively in BIOMECHANICS_CHECKLIST ("duck feet") rather than against a specific ratio '
       + 'cutoff, since no such cutoff has been validated.',
   },
+  postural_sway_proxy_pct: {
+    requiresView: 'either',
+    meaning: 'How far the hip-center position drifted from its own average position across every frame '
+      + 'captured for this clip, as a percent of hip width -- the actual "shake"/wobble signal: a higher '
+      + 'number means more postural correction/instability during the hold, near 0 means a rock-steady '
+      + 'stance. A FRONT clip catches side-to-side sway; a SIDE clip catches forward-backward sway -- each '
+      + 'is blind to the other axis, so the two aren\'t directly comparable and a movement with both a '
+      + 'front and side clip can genuinely show a different sway reading from each. This needs several '
+      + 'frames spread across the clip to mean anything -- it is only computed when at least 4 usable '
+      + 'frames are available for that specific (movement, angle) clip, and withheld entirely otherwise, '
+      + 'since 1-2 points can only show total displacement, not real wobble.',
+    reference: 'No published study validates this 2D hip-center-drift proxy against the real clinical '
+      + 'gold standard for postural sway (force-plate center-of-pressure measurement) -- read it exactly '
+      + 'like knee_valgus_proxy_pct: a relative, same-athlete signal (left vs. right single-leg balance, '
+      + 'or a change from this athlete\'s own previous test), never an absolute wobble score.',
+  },
 };
 
 // Movements now each record from whichever camera angles actually apply (mirrors the `angles`

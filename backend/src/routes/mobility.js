@@ -118,18 +118,32 @@ router.get('/screening/latest', async (req, res) => {
   res.json({ screening: rows[0] || null });
 });
 
-router.post('/tests', async (req, res) => {
-  const { photos } = req.body || {};
-  if (!Array.isArray(photos) || photos.length === 0) return res.status(400).json({ error: 'photos array is required' });
+// Shared by `photos` (sent to the vision LLM + pose estimation) and the optional `poseOnlyFrames`
+// (pose estimation only, never the vision LLM -- see assessMobility/buildPoseMetricsBlock) since
+// both are the same shape and need the same checks.
+function photoValidationError(p) {
+  if (!p || !VALID_POSE_KEYS.has(p.poseKey)) return `invalid poseKey: ${p && p.poseKey}`;
+  if (!VALID_ANGLES_BY_POSE_KEY[p.poseKey].has(p.angle)) {
+    return `invalid angle for ${p.poseKey}: ${p.angle} (must be one of: ${[...VALID_ANGLES_BY_POSE_KEY[p.poseKey]].join(', ')})`;
+  }
+  if (!p.data || typeof p.data !== 'string') return 'each photo needs base64 data';
+  if (p.data.length > MAX_PHOTO_BASE64_CHARS) return 'PHOTO_TOO_LARGE';
+  if (!VALID_MEDIA_TYPES.has(p.mediaType)) return 'mediaType must be image/jpeg or image/png';
+  return null;
+}
 
-  for (const p of photos) {
-    if (!p || !VALID_POSE_KEYS.has(p.poseKey)) return res.status(400).json({ error: `invalid poseKey: ${p && p.poseKey}` });
-    if (!VALID_ANGLES_BY_POSE_KEY[p.poseKey].has(p.angle)) {
-      return res.status(400).json({ error: `invalid angle for ${p.poseKey}: ${p.angle} (must be one of: ${[...VALID_ANGLES_BY_POSE_KEY[p.poseKey]].join(', ')})` });
-    }
-    if (!p.data || typeof p.data !== 'string') return res.status(400).json({ error: 'each photo needs base64 data' });
-    if (p.data.length > MAX_PHOTO_BASE64_CHARS) return res.status(413).json({ error: 'photo too large' });
-    if (!VALID_MEDIA_TYPES.has(p.mediaType)) return res.status(400).json({ error: 'mediaType must be image/jpeg or image/png' });
+router.post('/tests', async (req, res) => {
+  const { photos, poseOnlyFrames: rawPoseOnlyFrames } = req.body || {};
+  if (!Array.isArray(photos) || photos.length === 0) return res.status(400).json({ error: 'photos array is required' });
+  // Optional: extra frames that only feed numeric pose estimation (e.g. for postural_sway_proxy_pct,
+  // which needs several frames spread across a clip) -- never sent to the vision LLM, so there's no
+  // vision-API cost to accepting more of these than `photos`.
+  const poseOnlyFrames = Array.isArray(rawPoseOnlyFrames) ? rawPoseOnlyFrames : [];
+
+  for (const p of [...photos, ...poseOnlyFrames]) {
+    const problem = photoValidationError(p);
+    if (problem === 'PHOTO_TOO_LARGE') return res.status(413).json({ error: 'photo too large' });
+    if (problem) return res.status(400).json({ error: problem });
   }
 
   const { rows: profileRows } = await pool.query(
@@ -167,7 +181,7 @@ router.post('/tests', async (req, res) => {
     screening: screeningRows[0]?.answers || null,
   };
 
-  const result = await assessMobility(photos, previousTest, athleteContext);
+  const result = await assessMobility(photos, previousTest, athleteContext, poseOnlyFrames);
   if (result.unavailable) return res.status(409).json({ error: 'AI mobility assessment is not configured on this server' });
   if (!result.assessment) return res.status(502).json({ error: 'could not generate an assessment, please try again' });
 
@@ -184,7 +198,10 @@ router.post('/tests', async (req, res) => {
      RETURNING id, assessment, flagged_limitations, progress_note, trend, level_change, scores, potential, created_at`,
     [
       req.userId,
-      JSON.stringify(photos.map((p) => ({ poseKey: p.poseKey, angle: p.angle, mediaType: p.mediaType }))),
+      JSON.stringify([
+        ...photos.map((p) => ({ poseKey: p.poseKey, angle: p.angle, mediaType: p.mediaType, role: 'vision' })),
+        ...poseOnlyFrames.map((p) => ({ poseKey: p.poseKey, angle: p.angle, mediaType: p.mediaType, role: 'pose_only' })),
+      ]),
       result.assessment, result.flaggedLimitations, result.progressNote, result.trend, levelChange,
       result.scores ? JSON.stringify(result.scores) : null, result.potential,
     ]

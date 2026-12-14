@@ -5,7 +5,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { analyzeFrames } = require('../src/services/poseEstimation');
 const { validMetricsForAngle, METRICS, LANDMARKS } = require('../src/data/biomechanicsMarkers');
-const { buildPoseMetricsBlock } = require('../src/services/mobilityAssessment');
+const { buildPoseMetricsBlock, assessMobility } = require('../src/services/mobilityAssessment');
 
 const FIXTURE = path.join(__dirname, 'fixtures', 'pose-sample.jpg');
 
@@ -104,4 +104,79 @@ test('buildPoseMetricsBlock aggregates multiple frames of the same movement into
 test('buildPoseMetricsBlock returns null (not a throw) for malformed photo data', async () => {
   const result = await buildPoseMetricsBlock([{ poseKey: 'foot_ankle', angle: 'front', mediaType: 'image/jpeg', data: 'not-valid-base64!!!' }]);
   assert.equal(result, null);
+});
+
+// postural_sway_proxy_pct is the actual "shake"/wobble signal -- it has to respond to real,
+// known movement, not just produce a plausible-looking number. Rather than trust the formula on
+// its own, this generates real test images with a controlled, known lateral shift (via ffmpeg
+// pad, same tool this suite already uses for its blank-image fixture) so the same real subject
+// sits at two different, precisely-known pixel positions, then verifies the real MediaPipe
+// pipeline actually detects that shift and reports a correspondingly larger sway number for the
+// larger shift -- the same kind of "catch it against something real" check that already found a
+// real inverted-vector bug in trunk-lean math (see CLAUDE.md).
+// Canvas is deliberately generous (1200x750 for a 1000x667 source): this ffmpeg build's pad
+// filter was found, while writing this test, to silently clamp/collapse x offsets above ~40px on
+// a tighter canvas (e.g. 1040 wide) to some other offset's result instead of erroring -- plenty of
+// headroom avoids that entirely rather than fighting it. Verified directly against this fixture
+// with offsets 0/80/160: real resulting hip_center_xy shifts of ~0/80/159px, i.e. the real pipeline
+// faithfully reflects the actual injected pixel shift at this canvas size.
+function makeShiftedFixture(dir, xOffset) {
+  const out = path.join(dir, `shift-${xOffset}.jpg`);
+  execFileSync('ffmpeg', ['-y', '-i', FIXTURE, '-vf', `pad=1200:750:${xOffset}:40:black`, '-update', '1', out], { stdio: 'ignore' });
+  return out;
+}
+
+test('postural_sway_proxy_pct scales with a real, known lateral shift injected into real test images, and needs several frames to appear at all', { skip }, async () => {
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sway-test-'));
+  try {
+    const still = makeShiftedFixture(tmp, 0);
+    const shifted80 = makeShiftedFixture(tmp, 80);
+    const shifted160 = makeShiftedFixture(tmp, 160);
+    const toPhoto = (file) => ({ poseKey: 'foot_ankle', angle: 'front', mediaType: 'image/jpeg', data: fs.readFileSync(file).toString('base64') });
+
+    // 6 genuinely identical frames (same exact file, same exact bytes): the hip center cannot
+    // have moved at all, so sway must read as exactly 0, not some small nonzero noise value.
+    const noShiftPhotos = Array(6).fill(still).map(toPhoto);
+    const noShiftBlock = await buildPoseMetricsBlock(noShiftPhotos);
+    assert.match(noShiftBlock, /postural_sway_proxy_pct=0(\s|\()/, `expected exactly-zero sway for identical frames, got: ${noShiftBlock}`);
+
+    // Only 2 frames, even with a real shift between them -- too few to trust, must be withheld entirely.
+    const twoFramePhotos = [toPhoto(still), toPhoto(shifted160)];
+    const twoFrameBlock = await buildPoseMetricsBlock(twoFramePhotos);
+    assert.ok(!twoFrameBlock || !twoFrameBlock.includes('postural_sway_proxy_pct'), 'sway should be withheld with only 2 frames');
+
+    // 6 frames split between two real, known x-positions -- a real injected "shake" -- must
+    // produce a nonzero sway, and a bigger injected shift must produce a bigger sway number.
+    const smallShiftPhotos = [still, still, still, shifted80, shifted80, shifted80].map(toPhoto);
+    const bigShiftPhotos = [still, still, still, shifted160, shifted160, shifted160].map(toPhoto);
+    const smallShiftBlock = await buildPoseMetricsBlock(smallShiftPhotos);
+    const bigShiftBlock = await buildPoseMetricsBlock(bigShiftPhotos);
+
+    const extractSway = (block) => {
+      const m = block && block.match(/postural_sway_proxy_pct=([\d.]+)/);
+      return m ? parseFloat(m[1]) : null;
+    };
+    const smallSway = extractSway(smallShiftBlock);
+    const bigSway = extractSway(bigShiftBlock);
+    assert.ok(smallSway > 0, `expected nonzero sway for a real injected shift, got: ${smallShiftBlock}`);
+    assert.ok(bigSway > smallSway, `expected a bigger injected shift (60px) to score higher sway than a smaller one (20px), got small=${smallSway} big=${bigSway}`);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('assessMobility still runs real pose estimation even when the vision LLM is unavailable (no ANTHROPIC_API_KEY)', { skip }, async () => {
+  const data = fs.readFileSync(FIXTURE).toString('base64');
+  const photos = [
+    { poseKey: 'foot_ankle', angle: 'front', mediaType: 'image/jpeg', data },
+    { poseKey: 'foot_ankle', angle: 'front', mediaType: 'image/jpeg', data },
+  ];
+  const result = await assessMobility(photos, null, null, []);
+  // This test environment has no ANTHROPIC_API_KEY, so the narrative step is expected to be
+  // unavailable -- the point of this test is that the free, local, no-API-key pose-estimation
+  // step must run regardless, not get silently skipped just because the separate paid step can't
+  // run. If ANTHROPIC_API_KEY is ever set in whatever environment runs this, result.unavailable
+  // would be false, but poseMetricsBlock must still be present either way.
+  assert.ok(result.poseMetricsBlock, 'expected pose-estimation metrics to be computed regardless of vision-LLM availability');
+  assert.match(result.poseMetricsBlock, /foot_ankle \(front view\):/);
 });

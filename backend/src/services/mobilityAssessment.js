@@ -179,7 +179,11 @@ be concrete about what you observe, not generic:
   the shin travels forward over the foot during the toe raise -- rather than inferring it from the front),
   eversion/inversion control, calf-raise symmetry and height between sides (also clearest from the side), postural
   sway or hip drop during single-leg balance, read from the FRONT view (a Trendelenburg-type sign of poor hip/glute
-  control). Also look specifically at the big toe (hallux) during the heel raise, not just the ankle: does weight
+  control) -- when a postural_sway_proxy_pct number is present for this movement, weigh it alongside what you see:
+  it's a real measurement of how much the hips actually drifted during the hold, not a visual guess, so a high
+  number paired with a visually subtle wobble is still worth naming as more unstable than it looks, and a low
+  number should temper an overstated "very wobbly" read if the frames alone looked worse than the numbers show.
+  Also look specifically at the big toe (hallux) during the heel raise, not just the ankle: does weight
   actually load through the base of the big toe as the heel lifts, or does the athlete visibly shift weight to
   the outside edge of the foot or roll the leg outward to avoid loading it? That compensation is the visual
   signature of limited big-toe/first-metatarsal joint mobility (clinically "hallux limitus") driving the
@@ -241,8 +245,11 @@ be concrete about what you observe, not generic:
   associated with worse hip/knee rotation control); and trunk control through the cut -- excessive sideways
   (lateral) trunk lean suggests poor core control and tracks with higher knee loading, which is different from
   forward trunk lean, which isn't necessarily a fault on its own. Also note general deceleration control,
-  coordination through the direction change, dynamic balance, general movement confidence, and how any
-  sport-specific movement shown reflects the demands of their sport.
+  coordination through the direction change, dynamic balance during the finishing single-leg hold -- when a
+  postural_sway_proxy_pct number is present for this movement, weigh it the same way as in the foot/ankle test
+  above: a real measurement of hip drift during the hold, not a visual guess, so use it to confirm or temper what
+  the frames alone suggest rather than ignoring it -- general movement confidence, and how any sport-specific
+  movement shown reflects the demands of their sport.
 `;
 
 // Turns the athlete's written-assessment answers into instructions that
@@ -468,11 +475,41 @@ const EXT_BY_MEDIA_TYPE = { 'image/jpeg': '.jpg', 'image/png': '.png' };
 // prompt. Returns a plain-text block for the prompt, or null if pose estimation is unavailable
 // in this environment or detected nothing usable -- callers must work fine with null, same
 // fallback contract as llmClient.
-async function buildPoseMetricsBlock(photos) {
+// Minimum frames a (movement, angle) group needs before postural_sway_proxy_pct is reported at
+// all -- below this, any "spread" computed is just noise dressed up as a number. See
+// biomechanicsMarkers.js for why this needs real frame-to-frame data, not the 2 widely-spaced
+// vision-LLM frames alone.
+const MIN_FRAMES_FOR_SWAY = 4;
+
+// How much the hip-center position drifted from its own average position across a group's
+// frames, as a percent of (median) hip width -- the actual numeric "shake" signal. Returns null
+// (not 0) when there aren't enough usable frames or hip landmarks weren't detected consistently,
+// so a missing reading never gets silently reported as a perfectly steady one.
+function computePosturalSway(frames) {
+  const usable = frames.filter((f) => f && f.detected && Array.isArray(f.hip_center_xy) && typeof f.hip_width_px === 'number' && f.hip_width_px > 0);
+  if (usable.length < MIN_FRAMES_FOR_SWAY) return null;
+
+  const cx = usable.reduce((sum, f) => sum + f.hip_center_xy[0], 0) / usable.length;
+  const cy = usable.reduce((sum, f) => sum + f.hip_center_xy[1], 0) / usable.length;
+  const widths = usable.map((f) => f.hip_width_px).sort((a, b) => a - b);
+  const medianWidth = widths[Math.floor(widths.length / 2)];
+  if (!(medianWidth > 0)) return null;
+
+  const maxDrift = Math.max(...usable.map((f) => Math.hypot(f.hip_center_xy[0] - cx, f.hip_center_xy[1] - cy)));
+  return Math.round((maxDrift / medianWidth) * 1000) / 10; // % of hip width, 1 decimal
+}
+
+// `poseOnlyFrames` (optional): additional frames that exist purely to give pose estimation more
+// data points to work with -- e.g. for computing postural_sway_proxy_pct, which needs several
+// frames spread across a clip to mean anything. These are never sent to the vision-LLM call
+// (assessMobility keeps `images` built from `photos` alone) -- they cost nothing in vision-API
+// tokens, only local MediaPipe compute, which is free and fast.
+async function buildPoseMetricsBlock(photos, poseOnlyFrames = []) {
   let tmpDir;
   try {
+    const allFrames = [...photos, ...poseOnlyFrames];
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mobility-pose-'));
-    const framePaths = photos.map((p, i) => {
+    const framePaths = allFrames.map((p, i) => {
       const ext = EXT_BY_MEDIA_TYPE[p.mediaType] || '.jpg';
       const framePath = path.join(tmpDir, `frame-${i}${ext}`);
       fs.writeFileSync(framePath, Buffer.from(p.data, 'base64'));
@@ -483,7 +520,7 @@ async function buildPoseMetricsBlock(photos) {
     if (!results) return null;
 
     const byGroup = {}; // "poseKey::angle" -> frames
-    photos.forEach((p, i) => {
+    allFrames.forEach((p, i) => {
       const groupKey = `${p.poseKey}::${p.angle}`;
       (byGroup[groupKey] = byGroup[groupKey] || []).push(results[i]);
     });
@@ -528,6 +565,13 @@ async function buildPoseMetricsBlock(photos) {
           parts.push(`${key}: min=${min}, max=${max} (across ${nums.length} frames)`);
         }
       }
+
+      // Cross-frame metric, not a per-frame value -- computed once per group rather than through
+      // the generic per-frame loop above.
+      if (allowed.has('postural_sway_proxy_pct')) {
+        const sway = computePosturalSway(detected);
+        if (sway !== null) parts.push(`postural_sway_proxy_pct=${sway} (across ${detected.length} frames)`);
+      }
       if (parts.length > 0) lines.push(`${poseKey} (${angle} view): ${parts.join('; ')}`);
     }
 
@@ -546,9 +590,22 @@ async function buildPoseMetricsBlock(photos) {
   }
 }
 
-async function assessMobility(photos, previousTest = null, athleteContext = null) {
+async function assessMobility(photos, previousTest = null, athleteContext = null, poseOnlyFrames = []) {
+  // Computed unconditionally, before the vision-LLM availability check below: MediaPipe pose
+  // estimation needs no API key and costs nothing but local CPU, so it must never be skipped just
+  // because the (separate, paid) vision-LLM step happens to be unavailable -- a server with no
+  // ANTHROPIC_API_KEY should still get every bit of free numeric signal this pipeline can give,
+  // even though it can't produce the narrative without a key. See CLAUDE.md's "graceful
+  // degradation, not a hard dependency" rule -- the old code had these two independent fallback
+  // paths accidentally coupled, which meant this sandbox (no key, but mediapipe installed) could
+  // never actually exercise the pose-estimation path through this function at all.
+  const poseMetricsBlock = await buildPoseMetricsBlock(photos, poseOnlyFrames);
+
   if (!isAvailable()) {
-    return { unavailable: true, assessment: null, flaggedLimitations: [], progressNote: null, trend: null, potential: null, scores: null };
+    return {
+      unavailable: true, assessment: null, flaggedLimitations: [], progressNote: null, trend: null, potential: null, scores: null,
+      poseMetricsBlock,
+    };
   }
 
   const hasPrevious = !!(previousTest && previousTest.assessment);
@@ -568,13 +625,12 @@ async function assessMobility(photos, previousTest = null, athleteContext = null
         : ' (no limitations flagged at the time)') + '.';
   }
 
-  const poseMetricsBlock = await buildPoseMetricsBlock(photos);
   if (poseMetricsBlock) prompt += `\n\n${poseMetricsBlock}`;
 
   const images = photos.map((p) => ({ mediaType: p.mediaType, data: p.data }));
   const raw = await generateVisionText({ system, prompt, images, maxTokens: 700 });
   if (!raw) {
-    return { unavailable: false, assessment: null, flaggedLimitations: [], progressNote: null, trend: null, potential: null, scores: null };
+    return { unavailable: false, assessment: null, flaggedLimitations: [], progressNote: null, trend: null, potential: null, scores: null, poseMetricsBlock };
   }
 
   const limitationsSection = parseSection(raw, 'LIMITATIONS');
@@ -610,7 +666,7 @@ async function assessMobility(photos, previousTest = null, athleteContext = null
 
   const assessment = raw.slice(0, assessmentEnd).trim();
 
-  return { unavailable: false, assessment, flaggedLimitations, progressNote, trend, potential, scores };
+  return { unavailable: false, assessment, flaggedLimitations, progressNote, trend, potential, scores, poseMetricsBlock };
 }
 
 module.exports = {

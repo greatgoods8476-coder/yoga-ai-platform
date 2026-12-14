@@ -15,6 +15,15 @@ const ANGLE_LABEL: Record<string, string> = { front: 'Front view', side: 'Side v
 // couple of frames pulled from it), not a claim of continuous motion tracking.
 const FRAME_TIMES_MS = [1000, 4500];
 
+// Steps whose movement includes a static hold where postural sway/"shake" is a real, specific
+// thing to look for (the single-leg balances in foot_ankle and movement_quality) get extra,
+// densely-spaced frames purely for numeric pose estimation (postural_sway_proxy_pct needs several
+// frames spread across a clip to mean anything -- see biomechanicsMarkers.js). These never go to
+// the vision LLM (see api.submitMobilityTest), so adding more of them costs local MediaPipe
+// compute only, not vision-API tokens -- every other step stays at the 2 frames above.
+const SWAY_FRAME_TIMES_MS = [500, 1800, 3100, 4400, 5700, 7000];
+const SWAY_TRACKED_STEPS = new Set(['foot_ankle:front', 'foot_ankle:side', 'movement_quality:front']);
+
 // Each movement is recorded from every angle that adds real diagnostic value (see
 // MOBILITY_TEST_POSES in the backend for why), so the actual recording flow is a flat list of
 // (pose, angle) steps rather than one step per movement -- e.g. the knee test alone is 3 steps
@@ -44,6 +53,7 @@ export default function MobilityTestScreen({
   const [poses, setPoses] = useState<MobilityTestPose[] | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [frames, setFrames] = useState<MobilityPhoto[]>([]);
+  const [poseOnlyFrames, setPoseOnlyFrames] = useState<MobilityPhoto[]>([]);
   const [processing, setProcessing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<MobilityTestSubmitResult | null>(null);
@@ -86,10 +96,19 @@ export default function MobilityTestScreen({
     setError(null);
     try {
       const videoUri = picked.assets[0].uri;
-      const base64Frames = await extractVideoFrames(videoUri, FRAME_TIMES_MS);
       const { poseKey, angle } = currentStep;
+      const key = stepKey(poseKey, angle);
+
+      const base64Frames = await extractVideoFrames(videoUri, FRAME_TIMES_MS);
       const newFrames: MobilityPhoto[] = base64Frames.map((data) => ({ poseKey, angle: angle as MobilityPhoto['angle'], mediaType: 'image/jpeg', data }));
-      setFrames((prev) => [...prev.filter((f) => stepKey(f.poseKey, f.angle) !== stepKey(poseKey, angle)), ...newFrames]);
+      setFrames((prev) => [...prev.filter((f) => stepKey(f.poseKey, f.angle) !== key), ...newFrames]);
+
+      if (SWAY_TRACKED_STEPS.has(key)) {
+        const swayFrames = await extractVideoFrames(videoUri, SWAY_FRAME_TIMES_MS);
+        const newSwayFrames: MobilityPhoto[] = swayFrames.map((data) => ({ poseKey, angle: angle as MobilityPhoto['angle'], mediaType: 'image/jpeg', data }));
+        setPoseOnlyFrames((prev) => [...prev.filter((f) => stepKey(f.poseKey, f.angle) !== key), ...newSwayFrames]);
+      }
+
       if (stepIndex + 1 < steps.length) setStepIndex(stepIndex + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not process that recording.');
@@ -102,7 +121,7 @@ export default function MobilityTestScreen({
     setSubmitting(true);
     setError(null);
     try {
-      const res = await api.submitMobilityTest(token, frames);
+      const res = await api.submitMobilityTest(token, frames, poseOnlyFrames);
       if (onFirstComplete) {
         onFirstComplete(res);
         return;

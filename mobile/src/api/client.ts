@@ -108,8 +108,11 @@ export const api = {
   checkins: (token: string) => request<{ checkins: DailyCheckin[] }>('GET', '/plans/checkins', { token }),
 
   mobilityTestPoses: (token: string) => request<{ poses: MobilityTestPose[] }>('GET', '/mobility/test-poses', { token }),
-  submitMobilityTest: (token: string, photos: MobilityPhoto[]) =>
-    request<MobilityTestSubmitResult>('POST', '/mobility/tests', { token, body: { photos } }),
+  // poseOnlyFrames: extra frames (e.g. for postural_sway_proxy_pct, which needs several frames
+  // spread across a clip to mean anything) that feed numeric pose estimation only -- never sent
+  // to the vision-LLM call server-side, so they add no vision-API cost.
+  submitMobilityTest: (token: string, photos: MobilityPhoto[], poseOnlyFrames: MobilityPhoto[] = []) =>
+    request<MobilityTestSubmitResult>('POST', '/mobility/tests', { token, body: { photos, poseOnlyFrames } }),
   mobilityTests: (token: string) => request<{ tests: MobilityTest[] }>('GET', '/mobility/tests', { token }),
   latestMobilityTest: (token: string) => request<{ test: MobilityTest | null }>('GET', '/mobility/tests/latest', { token }),
 

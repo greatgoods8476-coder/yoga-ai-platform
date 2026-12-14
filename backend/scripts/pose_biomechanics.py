@@ -29,6 +29,12 @@ Real, named limitations, not glossed over:
 - A frame with a low-visibility or occluded landmark gets a null angle for
   anything that depends on it, rather than a confident, possibly-wrong
   number -- see MIN_VISIBILITY below.
+- `hip_center_xy`/`hip_width_px` are raw per-frame position data, not a
+  "shake"/postural-sway measurement on their own -- this script has no
+  concept of time or frame order, it just reports where the hips were in
+  this one still image. Turning a *set* of these across a clip's frames into
+  an actual sway/wobble signal (and deciding there are even enough frames to
+  make that meaningful) is buildPoseMetricsBlock's job in mobilityAssessment.js.
 
 Usage: pose_biomechanics.py <frame1.jpg> [frame2.jpg ...]
 Outputs a JSON array to stdout, one object per input frame, in input order.
@@ -162,12 +168,23 @@ def analyze_frame(detector, image_path: str) -> dict:
     )
     out['shoulder_level_tilt_deg'] = round(_angle_from_horizontal(l_sh[0], r_sh[0]), 1) if l_sh and r_sh else None
     out['hip_level_tilt_deg'] = round(_angle_from_horizontal(l_hip[0], r_hip[0]), 1) if l_hip and r_hip else None
-    if l_ank and r_ank and l_hip and r_hip:
+    hip_width_px = np.linalg.norm(l_hip[0] - r_hip[0]) if l_hip and r_hip else None
+    if l_ank and r_ank and hip_width_px:
         stance_width = np.linalg.norm(l_ank[0] - r_ank[0])
-        hip_width = np.linalg.norm(l_hip[0] - r_hip[0])
-        out['stance_width_to_hip_width_ratio'] = round(float(stance_width / hip_width), 2) if hip_width > 0 else None
+        out['stance_width_to_hip_width_ratio'] = round(float(stance_width / hip_width_px), 2) if hip_width_px > 0 else None
     else:
         out['stance_width_to_hip_width_ratio'] = None
+    # Per-frame position only -- NOT a sway measurement by itself. A single frame has nothing to
+    # drift relative to; mobilityAssessment.js's buildPoseMetricsBlock is what turns a *group* of
+    # these across several frames of the same clip into postural_sway_proxy_pct (see
+    # biomechanicsMarkers.js), and deliberately withholds that when too few frames are available
+    # for the spread to mean anything rather than just noise.
+    if l_hip and r_hip:
+        out['hip_center_xy'] = [round(float((l_hip[0][0] + r_hip[0][0]) / 2), 1), round(float((l_hip[0][1] + r_hip[0][1]) / 2), 1)]
+        out['hip_width_px'] = round(float(hip_width_px), 1)
+    else:
+        out['hip_center_xy'] = None
+        out['hip_width_px'] = None
     return out
 
 

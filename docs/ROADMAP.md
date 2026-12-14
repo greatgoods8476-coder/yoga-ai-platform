@@ -603,3 +603,99 @@ bullet above and the relevant `.env.example` / README section.
       (per the "Recording device is an iPhone" note above), not something
       this change touched, so this is a known test-environment limitation,
       not a new unverified code path.
+- [x] **Real numeric "shake"/postural-sway detection** (`postural_sway_proxy_pct`),
+      requested directly — not just more camera angles, but a measurable
+      read on body stability/wobble during a movement, which the checklist
+      could only describe qualitatively before ("postural sway... a
+      Trendelenburg-type sign") with nothing numeric behind it. A real gap:
+      MediaPipe only ever saw 2 widely-spaced frames per clip, which can
+      show *that* something moved between two instants but not real
+      wobble/jitter — this finally implements the long-pending "denser
+      frame sampling" item from `AI_VIDEO_BIOMECHANICS_RESEARCH.md` (option
+      1, documented months earlier, never built until now), scoped
+      specifically to where it pays off.
+      Mechanism: `foot_ankle` (front + side) and `movement_quality`
+      (front) — the two places in this test with an actual static
+      single-leg-balance hold — now additionally capture 6 densely-spaced
+      frames per clip that go **only** to local pose estimation, never to
+      the vision-LLM call (`api.submitMobilityTest`'s new `poseOnlyFrames`
+      parameter, validated and merged server-side in
+      `buildPoseMetricsBlock`, kept entirely out of `assessMobility`'s
+      `images` array) — this was a deliberate architecture choice to keep
+      the real cost (vision-API tokens) flat while still getting 4x the
+      frames for free, local-only MediaPipe compute. The other 7 (pose,
+      angle) steps are untouched, still 2 frames, no extra recording
+      burden added where sway isn't the point.
+      `pose_biomechanics.py` now additionally reports each frame's
+      `hip_center_xy`/`hip_width_px` (raw position data, explicitly *not* a
+      sway measurement by itself per its own docstring);
+      `buildPoseMetricsBlock` turns a *group* of these across a clip's
+      frames into `postural_sway_proxy_pct` — the hip-center's max drift
+      from its own average position, as a percent of hip width — but only
+      when at least 4 usable frames exist for that specific (movement,
+      angle) clip (`MIN_FRAMES_FOR_SWAY`), returning nothing rather than a
+      noisy number otherwise. Named honestly in `biomechanicsMarkers.js`:
+      no published study validates this exact 2D proxy against the real
+      clinical gold standard (force-plate center-of-pressure), so it's
+      scoped to relative/comparative use only, same as `knee_valgus_proxy_pct`'s
+      own caveat — and a front clip catches side-to-side sway while a side
+      clip catches forward-backward sway, each blind to the other axis, so
+      the two aren't directly comparable even for the same movement.
+      Checklist text updated so the model is told to weigh this number
+      alongside (not instead of) what it visually sees, in both directions:
+      a high number should surface instability that looked visually subtle,
+      and a low number should temper an overstated "very wobbly" read.
+      **Verified against real, controlled data, not just asserted structure**:
+      generated test images with a precisely-known pixel shift injected via
+      ffmpeg into the real bundled MediaPipe sample photo, confirmed the
+      real pose-estimation pipeline's measured hip-center shift matched the
+      injected shift almost exactly (an 80px injected shift read back as
+      ~80px, a 160px shift as ~159px), then verified `postural_sway_proxy_pct`
+      reports exactly 0 for genuinely identical frames, is withheld entirely
+      below 4 frames, and scores a larger injected shift higher than a
+      smaller one — the same "catch it against something real" standard
+      that already caught a real inverted-vector bug in this codebase's
+      trunk-lean math. (One real bug caught *while building this test*,
+      not in the product: an early version of the test's own ffmpeg-based
+      fixture generator silently collapsed certain pixel-shift values to
+      the wrong output on a too-small canvas — caught by diffing file
+      hashes across a probe range before trusting the test, fixed by using
+      a larger canvas, never shipped.)
+- [x] **Real bug fixed: the free, local, no-API-key pose-estimation step was
+      silently skipped whenever the separate, paid vision-LLM step was
+      unavailable.** `assessMobility` checked `isAvailable()` (the vision
+      LLM) first and returned immediately on no key — meaning
+      `buildPoseMetricsBlock`/MediaPipe, which needs no key and costs
+      nothing but local CPU, never even ran in that case. This had been
+      named as a known gap in an earlier conversation but not yet fixed;
+      found again while verifying the sway feature end-to-end against the
+      real running server and fixed now. `assessMobility` computes
+      `poseMetricsBlock` unconditionally before the availability check, and
+      returns it on every path (including `unavailable: true`) so the two
+      independent fallback paths (`llmClient` needing a key,
+      `poseEstimation` needing python3/mediapipe) are no longer accidentally
+      coupled — a server with no `ANTHROPIC_API_KEY` but mediapipe installed
+      (this sandbox, for instance) now gets every bit of free numeric signal
+      this pipeline can produce, same as a fully-configured server would,
+      even though it still can't produce the narrative without a key.
+      Covered by a new regression test
+      (`assessMobility still runs real pose estimation even when the vision
+      LLM is unavailable`) so this can't silently regress again. 116/116
+      backend tests passing.
+      Verified live end-to-end against this sandbox's real running
+      backend + real Postgres: submitted a full, realistic 10-step test (20
+      vision frames across all movements/angles + 18 pose-only sway frames,
+      38 images total) through the actual `POST /mobility/tests` HTTP
+      route — it passed every validation step cleanly and reached the
+      expected `409 unavailable` response (no `ANTHROPIC_API_KEY` in this
+      sandbox), proving the entire real request path works end-to-end for
+      a realistic full submission, not just the unit-level pieces in
+      isolation. Mobile step UI re-verified live via Playwright after all
+      of the above (still "Step 1 of 10", 10 progress dots, no console
+      errors).
+      **What's still genuinely unverified, named plainly**: the vision-LLM
+      narrative itself has never run for real anywhere in this project —
+      this sandbox has no `ANTHROPIC_API_KEY`, so that remains the one
+      thing that needs a real key and a real device test to confirm before
+      this is truly "done," not just "built and proven as far as this
+      sandbox can prove it."
